@@ -87,6 +87,10 @@ An independent review of the code arrived at about 22:35 IST on 13 December, whi
 - "Cut into the same chunks" holds for the RAG methods and for the graph's own search. The graph then gives the model whole provisions of up to 3,000 characters, or longer for one the question names, where RAG gives it the chunk it found.
 - The graph's sources say until when a text applied. RAG's sources name every version that prints the text, and not the one that ended it.
 - The shared limit is 24,000 characters of sources, not tokens.
+- The date filters take the Act, the Part and the dates from the graph's question parser. The graph also takes the parser's reworded query for its search and looks up the sections the question names. So a gap between the graph and a date filter is not due to relations alone.
+- The repair of the date filter was not all gain. For a question without a date it now reads only the latest version, as the graph does. On the test that lowered it on Content Retrieval from 81 to 73 of 93, and overall the repaired filter is the weaker of the two. Comparisons use the better one.
+- `replay` shows that each recorded answer is the model's reply to the stored sources and that nothing was edited afterwards. It does not search again, so it does not show that a method would find those sources. `make eval-live` does.
+- Reading the Acts cost $1.44 for the texts now in the graph. All calls of that kind, with those of earlier versions of the reader, cost $1.97.
 - "Graph without edges" is the graph pipeline with its relations switched off. It is not a baseline: on the development questions it filled less than half of the limit, so part of its distance from the graph is simply less text. The date-filtered rows are the fairer test of whether the graph is needed.
 - Keyword search ignores words of one character, so "section 9" is searched as "section". Every method that searches by keyword shares this. Keeping them changed the evidence found for 1 of 94 development questions.
 

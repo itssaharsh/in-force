@@ -66,7 +66,7 @@ A question about 5 April 2026 walks `HAS_WORDING` as of that day and gets the on
 
 ## Results by question type
 
-Every type in the benchmark, with 95% intervals for the difference.
+Every type in the benchmark. The last column gives the 95% interval for the graph's difference from Strong RAG, not from the date filter.
 
 <!-- types -->
 | Question type | Questions | Naive RAG | Strong RAG | Strong RAG + date filter | Strong RAG + date filter, repaired | Graph, relations removed | **Graph** | Graph minus Strong RAG |
@@ -79,7 +79,7 @@ Every type in the benchmark, with 95% intervals for the difference.
 | Content Retrieval Complex | 86 | 72% | 73% | 76% | 77% | 72% | 74% | +1.2 (-9.3 to +11.6) |
 <!-- /types -->
 
-**Where it loses.** On plain content questions the graph trails search. None of those questions gives a date. The graph then reads only the latest version, and so does the repaired filter, which scores about the same. The methods that search every version do better, which suggests that some reference answers rest on an older text.
+**Where it loses.** On plain content questions the graph gets 72 of 93, against 79 for Strong RAG and 81 for the date filter. None of those questions gives a date. The graph then reads only the latest version, and so does the repaired filter, which gets 73. The methods that search every version do better, which suggests that some reference answers rest on an older text.
 
 **Checks that need no model.** Where the reference answer contains dates, code compares them directly. Where it says there is no answer, code looks for that too.
 
@@ -102,8 +102,9 @@ Every type in the benchmark, with 95% intervals for the difference.
 
 [VersionQA-Legal](https://huggingface.co/datasets/VersionRAG/VersionQA-Legal) from the [VersionRAG paper](https://arxiv.org/abs/2510.08109): 547 questions, the `test` split, over 355 dated versions of 96 Parts of five UK Acts, with reference answers. We did not write or change any of it, and it is downloaded at a pinned revision with a checksum.
 
-- **Same for every method:** the cleaned text, the answer prompt, the model (Claude Haiku 5.5) and the limit on source text. They differ in how they find sources and how they label them: the graph sends whole provisions and says until when each applied, while RAG sends the chunks it found with the dates of the versions that print them.
-- **Strong RAG** is a serious baseline: keyword and embedding search together, then a cross-encoder reranker, with each text labelled with the dates of the versions it appears in. **Strong RAG + date filter** also gets the graph's own question parser and searches only the versions in force on the date asked about. A review after the freeze found that this filter lost the middle of a period, which favoured the graph, so a **repaired** filter was added and run once as well. Both are in the table.
+- **Same for every method:** the cleaned text, the answer prompt, the model (Claude Haiku 5.5) and the limit on source text.
+- **Different for the graph, beyond its relations:** it searches with the question parser's reworded query and looks up the sections the question names. It sends whole provisions and says until when each applied. It also sends what it read once from the Acts' notes: which Act changed a text, when and how. The date filters take only the Act, the Part and the dates from the same parser, and search with the question as asked. RAG sends the chunks it found, with the dates of the versions that print them.
+- **Strong RAG** is a serious baseline: keyword and embedding search together, then a cross-encoder reranker, with each text labelled with the dates of the versions it appears in. **Strong RAG + date filter** also gets the graph's own question parser and searches only the versions in force on the date asked about. A review after the freeze found that this filter lost the middle of a period, which favoured the graph, so a **repaired** filter was added and run once as well. The repair also made it read only the latest version when a question gives no date, as the graph does, and on this benchmark that cost more than the repair gained. Both are in the table, and we compare the graph with the better one.
 - **No tuning on the test.** Settings were chosen on 130 development questions of our own, then frozen in a commit. Each method ran on the test once. The repaired date filter is the only one written after the freeze, before any test answer had been scored. [PROTOCOL.md](bench/PROTOCOL.md) lists the rules and every choice made along the way; [INTEGRITY.md](bench/INTEGRITY.md) is the log kept by the tool that locked the data and the tests.
 - **Limits:** the judge, the answering model and the author of the reference answers are all Claude models. That cannot favour one method over another here, but it may lift every score.
 

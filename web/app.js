@@ -46,7 +46,7 @@ function draw(p) {
       b.setAttribute("aria-label", b.title); b.onclick = () => read(row, w);
       bars.append(b);
     });
-    rows.append(el("div", { className: "row" }, el("h3", {}, el("b", {}, name), ` ${row.wordings.at(-1).title}`, p.rows.some(r => short(r.ref)[1] !== act) ? ` (${act})` : ""), bars));
+    rows.append(el("div", { className: "row" }, el("h2", {}, el("b", {}, name), ` ${row.wordings.at(-1).title}`, p.rows.some(r => short(r.ref)[1] !== act) ? ` (${act})` : ""), bars));
   }
   box.append(axis, rows);
   const on = asked(shown.question, date);
@@ -177,7 +177,7 @@ const NAMES = { graph: "In Force: search plus the graph", period: "Search with a
 const pct = v => (100 * v).toFixed(1) + "%", pts = v => (100 * v).toFixed(1).replace("-", "−");
 function results(t) {
   const m = t.methods, gap = m.strong.graph_minus, filter = m.period.accuracy > m.dated.accuracy ? "period" : "dated", near = m[filter].graph_minus, box = $("#table"), order = ["graph", filter, "strong", "naive", "noedges"];
-  box.append(el("p", { className: "lead" }, `Right answers on every question of VersionQA-Legal, a public test of UK Acts as they changed. Same text, same model, same length of sources for each method. The thin line is the 95% range.`));
+  box.append(el("p", { className: "lead" }, `Right answers on every question of VersionQA-Legal, a public test of UK Acts as they changed. Every method had the same Acts, the same model and the same limit on source text. The thin line is the 95% range.`));
   const bars = el("table", { className: "bars-table" }, el("thead", {}, el("tr", {}, ...["Method", "Right", "Cost of 1,000 questions", "Typical wait", "Slowest 5%"].map(h => el("th", { scope: "col" }, h)))));
   const body = el("tbody"); bars.append(body);
   for (const k of order) {
@@ -191,7 +191,7 @@ function results(t) {
     const p = k => Math.round(100 * r[k] / r.questions), best = Math.max(p("graph"), p("strong"), p(filter));
     rows.append(el("tr", {}, el("th", { scope: "row" }, name), el("td", {}, String(r.questions)), ...["graph", "strong", filter].map(k => el("td", { className: p(k) === best ? "best" : "" }, p(k) + "%"))));
   }
-  box.append(bars, el("p", { className: "lead" }, `Over search that ignores dates, In Force gains ${pts(gap[0])} points (95% range ${pts(gap[1])} to ${pts(gap[2])}). Give that search our date filter and the two are level: a difference of ${pts(near[0])} points (range ${pts(near[1])} to ${pts(near[2])}). What the graph adds is the trail: which Act changed the wording, when, and what it said before.`), kinds);
+  box.append(bars, el("p", { className: "lead" }, `Over search without a date filter, In Force gains ${pts(gap[0])} points (95% range ${pts(gap[1])} to ${pts(gap[2])}). Give that search our date filter and In Force is no longer ahead: the difference is ${pts(near[0])} points (range ${pts(near[1])} to ${pts(near[2])}). So on this test, knowing the date is what counts.`), kinds);
   $("#results").hidden = false;
 }
 
