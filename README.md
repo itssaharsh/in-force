@@ -7,6 +7,8 @@
 <!-- results -->
 <!-- /results -->
 
+<!-- rival --><!-- /rival -->
+
 ```
 make eval
 ```
@@ -42,7 +44,7 @@ HAS_WORDING   one at a time: a new wording retires the last on the day it starts
           -DEFINES->     terms
 ```
 
-A question about 5 April 2026 walks `HAS_WORDING` as of that day and gets the one text that applied. "What changed?" walks `CHANGED_IN` and `AMENDED_BY`. "Graph, relations removed" in the table is the same system with the relations switched off; the difference between the two rows is what the relations do.
+A question about 5 April 2026 walks `HAS_WORDING` as of that day and gets the one text that applied. "What changed?" walks `CHANGED_IN` and `AMENDED_BY`. "Graph, relations removed" in the table is the same system with the relations switched off. It is not a baseline: without the relations it has less text to send. The fair test of whether the graph is needed is the search with a date filter.
 
 ## Results by question type
 
@@ -64,9 +66,9 @@ Every type in the benchmark, with 95% intervals for the difference.
 
 [VersionQA-Legal](https://huggingface.co/datasets/VersionRAG/VersionQA-Legal) from the [VersionRAG paper](https://arxiv.org/abs/2510.08109): 547 questions, the `test` split, over 355 dated versions of 96 Parts of five UK Acts, with reference answers. We did not write or change any of it, and it is downloaded at a pinned revision with a checksum.
 
-- **Same for every method:** the cleaned text, the answer prompt, the model (Claude Haiku 5.5) and the limit on source text. Only the search differs.
-- **Strong RAG** is a serious baseline: keyword and embedding search together, then a cross-encoder reranker, with each text labelled with the dates of the versions it appears in. **Strong RAG + date filter** also gets the graph's own question parser and searches only the versions in force on the date asked about.
-- **No tuning on the test.** Settings were chosen on 130 development questions of our own, then frozen in a commit. Each method ran on the test once. [PROTOCOL.md](bench/PROTOCOL.md) lists the rules and every choice made along the way; [INTEGRITY.md](bench/INTEGRITY.md) is the log kept by the tool that locked the data and the tests.
+- **Same for every method:** the cleaned text, the answer prompt, the model (Claude Haiku 5.5) and the limit on source text. They differ in how they find sources and how they label them: the graph sends whole provisions and says until when each applied, while RAG sends the chunks it found with the dates of the versions that print them.
+- **Strong RAG** is a serious baseline: keyword and embedding search together, then a cross-encoder reranker, with each text labelled with the dates of the versions it appears in. **Strong RAG + date filter** also gets the graph's own question parser and searches only the versions in force on the date asked about. A review after the freeze found that this filter lost the middle of a period, which favoured the graph, so a **repaired** filter was added and run once as well. Both are in the table.
+- **No tuning on the test.** Settings were chosen on 130 development questions of our own, then frozen in a commit. Each method ran on the test once. The repaired date filter is the only one written after the freeze, before any test answer had been scored. [PROTOCOL.md](bench/PROTOCOL.md) lists the rules and every choice made along the way; [INTEGRITY.md](bench/INTEGRITY.md) is the log kept by the tool that locked the data and the tests.
 - **Limits:** the judge, the answering model and the author of the reference answers are all Claude models. That cannot favour one method over another here, but it may lift every score.
 
 ## What's real

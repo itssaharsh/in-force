@@ -4,6 +4,7 @@ Every fact here is read from the graph by walking relations. `path` records each
 """
 import asyncio
 import difflib
+from bisect import bisect_right
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -31,15 +32,28 @@ class Found:
             self.path.append(item)
 
 
-def allowed(index: Index, corpus: Corpus, plan: Plan) -> np.ndarray | None:
-    """Chunks from the Parts or Acts the question names and, when it gives dates, from the versions in force on them."""
+def period(corpus: Corpus, place: str, plan: Plan) -> set[str] | None:
+    """Every version the question is about: all those in its period, also the one before when it asks what changed, and
+    the latest when it gives no date. None means any version, for an undated question about history."""
+    if not (plan.date or plan.start or plan.end):
+        return None if {"versions", "changes"} & set(plan.needs) else {corpus.in_force(place, None)}
+    dates = corpus.dates(place)
+    low = plan.start or ("" if plan.end else plan.date)
+    high = plan.end or (plan.date if plan.date and plan.date > (plan.start or "") else "9999")
+    first = bisect_right(dates, low) - 1 - ("changes" in plan.needs)
+    return {*dates[max(first, 0):bisect_right(dates, high)], *([v] if plan.date and (v := corpus.in_force(place, plan.date)) else [])}
+
+
+def allowed(index: Index, corpus: Corpus, plan: Plan, whole: bool = False) -> np.ndarray | None:
+    """Chunks from the Parts or Acts the question names and, when it gives dates, from the versions in force on them.
+    `whole` takes every version of the period instead of those at its ends."""
     when = [d for d in (plan.date, plan.start, plan.end) if d]
-    if not when and not plan.parts and not plan.acts:
+    if not when and not plan.parts and not plan.acts and not whole:
         return None
     places = plan.parts or plan.schedules or [x for x in corpus.parts if not plan.acts or x.split(", ")[0] in plan.acts]
     want: dict[str, set[str] | None] = {}
     for place in places:
-        want[place] = {v for d in when if (v := corpus.in_force(place, d))} if when else None
+        want[place] = period(corpus, place, plan) if whole else {v for d in when if (v := corpus.in_force(place, d))} if when else None
     place_of = [corpus.place_of[c.key] for c in index.chunks]
     return np.array([p in want and (want[p] is None or not want[p].isdisjoint(c.versions)) for p, c in zip(place_of, index.chunks)])
 

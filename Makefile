@@ -1,5 +1,5 @@
 PY := .venv/bin/python
-METHODS := naive strong dated noedges graph
+METHODS := naive strong dated period noedges graph
 # Read when each line runs, because `make graph` creates it.
 TOKEN = $$(cat $(HOME)/hydra/secret/client-token)
 

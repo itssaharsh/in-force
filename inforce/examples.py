@@ -12,8 +12,8 @@ from .serve import answer
 
 OUT = Path(__file__).parents[1] / "web" / "data" / "examples.json"
 ASK = {
+    "EMI share options on 5 April 2026": "On 5 April 2026, could a company with gross assets of £50 million grant EMI options under Schedule 5 to ITEPA 2003?",
     "Harassment by customers, 2012": "In March 2012, was an employer liable under the Equality Act 2010 when customers harassed its staff?",
-    "EMI share options, what changed in 2026": "What changed in the EMI company limits in Schedule 5 to ITEPA 2003 between the 2014 and 2026 versions of Part 3?",
     "Sexual harassment duty, since when": "Since when have employers had a duty to prevent sexual harassment of staff, and which Act made it?",
 }
 

@@ -75,3 +75,23 @@ Cost is tokens reported by the model provider multiplied by its list price. Buil
 The commit below was made before any method had seen a test question. Each method then ran on the test set once, from that code.
 
 Frozen commit: `5f52ba2ff88e320ad849b88bc54d60af78c784d0`
+
+## After the freeze
+
+An independent review of the code arrived at about 22:35 IST on 13 December, while the test run was going on and before any test answer had been scored. It found the faults below. Nothing in the frozen methods was changed: all five rows come from the frozen commit.
+
+**One method added: Strong RAG + date filter, repaired** (`period` in the code). The frozen date filter has a fault that makes a baseline weaker. For "since 2018" or "between 2015 and 2019" it kept only the versions in force at the ends of the period and hid those in between, and for a question without a date it did not filter by version at all. The graph does not have this fault, so leaving it would have flattered the graph. The repaired filter keeps every version of the period, adds the version before it when the question asks what changed, and keeps only the latest version when the question gives no date and does not ask about history. On the development questions it scores 67% on the second batch, where the frozen filter scored 60%, and 92% on the first, where the frozen filter scored 93% (`bench/runs/dev2-5/`, `bench/runs/dev-5/`). It was written once and not adjusted after those scores. It then ran on the test once, like the others. Both rows are reported.
+
+**Corrections to what is written above.** The text above is left as it was.
+
+- "Cut into the same chunks" holds for the RAG methods and for the graph's own search. The graph then gives the model whole provisions of up to 3,000 characters, or longer for one the question names, where RAG gives it the chunk it found.
+- The graph's sources say until when a text applied. RAG's sources name every version that prints the text, and not the one that ended it.
+- The shared limit is 24,000 characters of sources, not tokens.
+- "Graph without edges" is the graph pipeline with its relations switched off. It is not a baseline: on the development questions it filled less than half of the limit, so part of its distance from the graph is simply less text. The date-filtered rows are the fairer test of whether the graph is needed.
+- Keyword search ignores words of one character, so "section 9" is searched as "section". Every method that searches by keyword shares this. Keeping them changed the evidence found for 1 of 94 development questions.
+
+**Changes to the checks, not to any method.**
+
+- `replay` now also compares each answer's tokens, cost and answering time with the recorded reply. Before, an edited cost passed.
+- "Wrongly said there is no answer" no longer counts an answer that the judge marked right.
+- The scorer reports how many answers got no verdict. They count as wrong.

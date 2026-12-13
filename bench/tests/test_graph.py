@@ -4,7 +4,7 @@ from bench.harness.corpus import Provision
 from inforce.build import connect
 from inforce.extract import to_facts
 from inforce.plan import Plan, day, named, numbered, schedules
-from inforce.query import GraphSearch, late, steps
+from inforce.query import GraphSearch, late, period, steps
 from inforce.structure import Corpus, changes, facts
 
 
@@ -95,3 +95,21 @@ def test_a_source_names_every_version_that_prints_its_text():
     block = search.text_block({"ref": "Test Act 2010, section 1", "title": "Title", "text": "New words", "from": "2015-01-01", "until": None})
     assert "applies from the version dated 2015-01-01 and is in the latest version. It is the same in the versions dated 2015-01-01, 2020-01-01" in block
     assert "same in" not in search.text_block({"ref": "Test Act 2010, section 1", "title": "Title", "text": "Old words", "from": "2010-01-01", "until": "2015-01-01"})
+
+
+def test_the_repaired_date_filter_keeps_the_whole_period():
+    dates = ["2010-07-06", "2013-04-25", "2018-04-01", "2020-01-31"]
+    corpus = Corpus([text("1", d, d) for d in dates])
+    place = next(iter(corpus.parts))
+
+    def ask(date=None, start=None, end=None, needs=("text",)):
+        return period(corpus, place, Plan((), (), (), date, start, end, needs, ""))
+
+    assert ask(date="2014-01-01") == {"2013-04-25"}
+    assert ask(date="2003-01-01") == set()                                              # older than anything the library holds
+    assert ask(start="2003-01-01", needs=("versions",)) == set(dates)                   # "since 2003" reaches back before the first
+    assert ask(start="2014-01-01", end="2019-01-01") == {"2013-04-25", "2018-04-01"}    # not only the two ends
+    assert ask(date="2018-04-01", start="2018-04-01", needs=("changes",)) == set(dates[1:])
+    assert ask(date="2018-04-01", needs=("changes",)) == {"2013-04-25", "2018-04-01"}   # what it replaced is needed too
+    assert ask(end="2015-01-01") == set(dates[:2])
+    assert ask() == {"2020-01-31"} and ask(needs=("versions",)) is None

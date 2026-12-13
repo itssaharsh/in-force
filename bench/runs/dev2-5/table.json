@@ -1,0 +1,57 @@
+{
+ "set": "dev2",
+ "label": "dev2-5",
+ "questions": 58,
+ "methods": {
+  "period": {
+   "accuracy": 0.6724137931034483,
+   "interval": [
+    0.5517241379310345,
+    0.7931034482758621
+   ],
+   "usd_per_1000": 2.2234620689655173,
+   "p50": 12.557,
+   "p95": 20.557000000000002,
+   "tokens_in": 7828.172413793103,
+   "abstains_when_none": [
+    0,
+    0
+   ],
+   "abstains_wrongly": [
+    2,
+    58
+   ],
+   "dates_given": [
+    31,
+    33
+   ],
+   "no_verdict": 0,
+   "judge_agrees_on_dates": [
+    28,
+    33
+   ]
+  }
+ },
+ "types": {
+  "part_changes": {
+   "questions": 12,
+   "period": 6
+  },
+  "by_instrument": {
+   "questions": 11,
+   "period": 7
+  },
+  "linked": {
+   "questions": 12,
+   "period": 5
+  },
+  "history": {
+   "questions": 11,
+   "period": 9
+  },
+  "listing": {
+   "questions": 12,
+   "period": 12
+  }
+ }
+}

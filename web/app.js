@@ -172,10 +172,10 @@ function read(row, w, jump = true) {
 
 /* ---------- the benchmark, drawn from the scorer's own file ---------- */
 
-const NAMES = { graph: "In Force: search plus the graph", dated: "Search with a date filter", strong: "Search: keywords, vectors and a reranker", naive: "Plain vector search", noedges: "In Force with its links cut" };
+const NAMES = { graph: "In Force: search plus the graph", period: "Search with a date filter, repaired", dated: "Search with a date filter", strong: "Search: keywords, vectors and a reranker", naive: "Plain vector search", noedges: "In Force with its links cut" };
 const pct = v => (100 * v).toFixed(1) + "%";
 function results(t) {
-  const m = t.methods, gap = m.strong.graph_minus, box = $("#table"), order = ["graph", "dated", "strong", "naive", "noedges"].filter(k => m[k]);
+  const m = t.methods, gap = m.strong.graph_minus, box = $("#table"), order = ["graph", "period", "dated", "strong", "naive", "noedges"].filter(k => m[k]);
   box.append(el("p", { className: "lead" }, `Right answers on every question of VersionQA-Legal, a public test of UK Acts as they changed. Same text, same model, same length of sources for each method. The thin line is the 95% range.`));
   const bars = el("table", { className: "bars-table" }, el("thead", {}, el("tr", {}, ...["Method", "Right", "Cost of 1,000 questions", "Typical wait", "Slowest 5%"].map(h => el("th", { scope: "col" }, h)))));
   const body = el("tbody"); bars.append(body);

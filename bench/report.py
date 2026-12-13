@@ -13,7 +13,7 @@ from inforce.extract import FORMAT, MODEL, SYSTEM
 from inforce.read_all import CORPUS, source_text
 
 ROOT = Path(__file__).parents[1]
-NAMES = {"naive": "Naive RAG", "strong": "Strong RAG", "dated": "Strong RAG + date filter", "noedges": "Graph, relations removed", "graph": "**Graph**"}
+NAMES = {"naive": "Naive RAG", "strong": "Strong RAG", "dated": "Strong RAG + date filter", "period": "Strong RAG + date filter, repaired", "noedges": "Graph, relations removed", "graph": "**Graph**"}
 
 
 def build() -> dict:
@@ -50,7 +50,9 @@ def sections(t: dict, made: dict) -> dict[str, str]:
     out["types"] = "\n".join(lines)
 
     two = t["second_judge"]
-    out["judge"] = f"A second judge, Claude Opus 5.5, marked {two['answers']} of the answers again, drawn at random, and gave the same verdict on {two['agree']} ({100 * two['agree'] / two['answers']:.0f}%)."
+    s, g = two["right"]["strong"], two["right"]["graph"]
+    out["judge"] = (f"A second judge, Claude Opus 5.5, marked {two['answers']} of the answers again, drawn at random, and gave the same verdict on {two['agree']} ({100 * two['agree'] / two['answers']:.0f}%). "
+                    f"In that sample the first judge passed {s[0]} of {s[2]} Strong RAG answers and {g[0]} of {g[2]} graph answers; the second passed {s[1]} and {g[1]}.")
     lines = ["| Method | Gave every date in the reference | Said so when the reference has no answer | Wrongly said there is no answer |", "|---|---|---|---|"]
     for m in NAMES:
         r = t["methods"][m]
@@ -58,6 +60,9 @@ def sections(t: dict, made: dict) -> dict[str, str]:
     out["checks"] = "\n".join(lines)
 
     out["build"] = f"Reading the library into the graph took ${made['usd']:.2f} of model calls, once, for {made['texts']:,} distinct texts. Loading them into HydraDB as {made['wordings']:,} dated wordings took {made['minutes']:.0f} minutes."
+    rival = max(("naive", "strong", "dated", "period"), key=lambda m: t["methods"][m]["accuracy"])
+    r = t["methods"][rival]
+    out["rival"] = f"The best method without the graph is {NAMES[rival]}, at {pct(r['accuracy'])}%. Against it the graph's difference is {pct(r['graph_minus'][0], '+')} points (95% interval {pct(r['graph_minus'][1], '+')} to {pct(r['graph_minus'][2], '+')})."
     out["cost"] = f"${graph['usd_per_1000'] / 1000:.4f}"
     out["gain"] = f"{pct(gap[0])} points more than Strong RAG (95% interval {pct(gap[1])} to {pct(gap[2])})"
     return out

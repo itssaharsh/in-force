@@ -98,8 +98,8 @@ def table(which: str, label: str, methods: list[str]) -> dict:
         out["methods"][m] = {
             "accuracy": sum(right[m]) / len(ids), "interval": interval(right[m]), "usd_per_1000": 1000 * sum(r["usd"] for r in rs) / len(ids),
             "p50": percentile(total, 0.5), "p95": percentile(total, 0.95), "tokens_in": sum(r["in"] for r in rs) / len(ids),
-            "abstains_when_none": [sum(r["abstained"] for r in none), len(none)], "abstains_wrongly": [sum(r["abstained"] for r in some), len(some)],
-            "dates_given": [sum(r["dates_ok"] for r in dated), len(dated)],
+            "abstains_when_none": [sum(r["abstained"] for r in none), len(none)], "abstains_wrongly": [sum(r["abstained"] and not r["correct"] for r in some), len(some)],
+            "dates_given": [sum(r["dates_ok"] for r in dated), len(dated)], "no_verdict": sum(r["reason"] == "no verdict" for r in rs),
             "judge_agrees_on_dates": [sum(r["dates_ok"] == r["correct"] for r in dated), len(dated)]}
         if m != "graph" and "graph" in methods:
             gap = [a - b for a, b in zip(right["graph"], right[m])]

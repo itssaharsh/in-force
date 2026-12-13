@@ -1,4 +1,4 @@
-"""The five methods. Each turns a question into sources; everything after that is identical."""
+"""The six methods. Each turns a question into sources; everything after that is identical."""
 import time
 
 from inforce.plan import Plan, Planner, part_titles
@@ -8,8 +8,8 @@ from inforce.structure import Corpus
 from .corpus import load
 from .index import Index, Models, chunk, context
 
-METHODS = ("naive", "strong", "dated", "noedges", "graph")
-PLANNED = {"dated", "noedges", "graph"}       # these pay for and wait on the question parser
+METHODS = ("naive", "strong", "dated", "period", "noedges", "graph")      # "period" is "dated" repaired after the freeze: see PROTOCOL.md
+PLANNED = {"dated", "period", "noedges", "graph"}       # these pay for and wait on the question parser
 
 ANSWER_MODEL = "claude-haiku-5-5"
 ANSWER = """You answer questions about UK legislation for a professional who will rely on the answer.
@@ -39,8 +39,8 @@ class Library:
         start, path = time.perf_counter(), []
         if method == "naive":
             blocks = [self.dated.chunks[i].render() for i in self.dated.nearest(question, 60)]
-        elif method in ("strong", "dated"):
-            mask = allowed(self.distinct, self.corpus, plan) if method == "dated" else None
+        elif method in ("strong", "dated", "period"):
+            mask = None if method == "strong" else allowed(self.distinct, self.corpus, plan, whole=method == "period")
             blocks = [self.distinct.chunks[i].render() for i in self.distinct.hybrid(question, allowed=mask)]
         else:
             found = await self.graph.run(question, plan, edges=method == "graph")
