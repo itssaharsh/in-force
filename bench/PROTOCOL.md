@@ -73,3 +73,5 @@ Cost is tokens reported by the model provider multiplied by its list price. Buil
 ## The freeze
 
 The commit below was made before any method had seen a test question. Each method then ran on the test set once, from that code.
+
+Frozen commit: `5f52ba2ff88e320ad849b88bc54d60af78c784d0`
