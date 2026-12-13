@@ -1,0 +1,44 @@
+# Who needs In Force, and what they would pay
+
+## The problem
+
+Advice about a past year has to use the law of that year. The text that comes up first is today's.
+
+- In *Copeland v E Coomes (Holdings) Ltd* (UKEAT/0606/12, 13 June 2013) an employment tribunal dismissed an age claim under regulation 30 of the 2006 Age Regulations. That rule had been repealed on 1 October 2010. Both sides and the appeal tribunal had to rebuild the "legislative trail", and the claim was sent back to be heard again. [Judgment](https://assets.publishing.service.gov.uk/media/5992ce39ed915d57479fd302/Mrs_L_Copeland_v_E_Coomes__Holdings__Ltd_UKEAT_0606_12_LA.pdf)
+- On 6 April 2026 the Finance Act 2026 raised the asset limit for companies granting EMI share options from £30 million to £120 million. One day decides whether a £50 million company passes that test.
+
+AI makes this worse when it gives the current text without saying so. A Stanford study found that commercial legal research tools made things up in 17% to 33% of answers when it tested them in 2024. [Paper](https://arxiv.org/abs/2405.20362)
+
+## Who buys
+
+**The head of tax technical, or of knowledge, at an accountancy or law firm.** They answer for what the firm's advisers rely on, and they already hold the budget for legislation services. The daily user is the adviser or trainee who checks the wording behind a letter.
+
+**Where we start:** advisers on employee share schemes. EMI's limits changed on 6 April 2026, so every grant now needs its date checked against the right text, and the Act is already in the library.
+
+## What organisations pay today
+
+All from public contract records.
+
+| Buyer | What for | Price |
+|---|---|---|
+| [HMRC](https://www.contractsfinder.service.gov.uk/Notice/e4b2407e-f602-42f7-a554-2dd5180795e5) | Croner-i tax library | £1,350,000 for 3 years |
+| [Manchester City Council](https://www.find-tender.service.gov.uk/Notice/055241-2025) | online legal research | £496,586 for 3 years |
+| [Rushcliffe Borough Council](https://www.rushcliffe.gov.uk/about-us/about-the-council/freedom-of-information/foi-responses-contracts-and-procurement/foi-responses-contracts-and-procurement-2026/4018390/) | Practical Law and Westlaw, 5 licences | £21,846 a year, or £4,369 a licence |
+| [The National Archives](https://www.find-tender.service.gov.uk/Notice/023626-2025) | Lexis+ legislation | £12,098 |
+
+## Our price
+
+**£40 a user a month**, £480 a year, as an addition to those libraries and not a replacement.
+
+- **What it has to save:** 17 minutes a month of a trainee or paralegal, at the courts' [guideline rate](https://www.gov.uk/guidance/solicitors-guideline-hourly-rates) of £142 an hour outside London, or 8 minutes of a senior solicitor at £295.
+- **What it costs us:** COST_LINE
+
+## What else is out there
+
+Westlaw UK, Lexis+ and vLex show older versions of an Act, and legislation.gov.uk does so free for many. Open-source connectors give chat tools access to legislation.gov.uk. With all of these the reader still picks the version and compares the texts. In Force takes the question with its date and returns the wording, what changed it and when, with each step shown. We also publish a test of how often it is right, including where it loses.
+
+## What is not proven yet
+
+- No customer has paid or tried it. The price is our proposal.
+- It covers five Acts. Adding one means loading its dated versions: five Acts cost BUILD_LINE.
+- It reads Acts only: no case law, guidance or regulations in their own right.
