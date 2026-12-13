@@ -43,7 +43,19 @@ def provisions():
 
 def test_one_record_per_provision_and_date(provisions):
     keys = [(p.key, p.version) for p in provisions]
-    assert len(keys) == len(set(keys)) == 8411
+    assert len(keys) == len(set(keys)) == 8406
+
+
+def test_text_not_yet_in_force_says_when_it_starts(provisions):
+    """"Valid from 01/10/2010" above a Chapter covers its sections, and one above a section covers that section only."""
+    part = {p.number: p.starts for p in provisions if p.place == "Equality Act 2010, Part 5" and p.version == "2010-07-06"}
+    assert part["40"] == "2010-10-01" and part["78"] == "2016-08-22" and part["61"] == ""
+    assert not [p for p in provisions if "Valid from" in p.text]
+    assert all(p.starts > p.version for p in provisions if p.starts)
+
+
+def test_inserted_schedule_paragraphs_stand_alone(provisions):
+    assert {"1", "1A", "1B", "2"} <= {p.number for p in provisions if p.place == "Finance Act 2003, Schedule 10 Part 1" and p.version == "2019-02-12"}
 
 
 def test_quoted_sections_stay_inside_the_provision_that_inserts_them(provisions):

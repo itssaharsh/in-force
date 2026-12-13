@@ -45,6 +45,7 @@ class Plan:
     end: str | None
     needs: tuple[str, ...]
     search: str
+    schedules: tuple[str, ...] = ()     # every Part of a Schedule the question names without saying which Part
 
 
 def part_titles(root: Path) -> dict[str, str]:
@@ -79,6 +80,16 @@ def named(ref: str, question: str) -> bool:
     return all(re.search(rf"(?<!\w){n}(?!\w)", question, re.I) for n in re.findall(r"(?:section|Schedule|paragraph) (\w+)", ref))
 
 
+def numbered(part: str, question: str) -> bool:
+    """Whether the question gives a Part's number: "Part 9" or "Schedule 4 Part 2"."""
+    return all(re.search(rf"\b{kind}\.? {n}\b", question, re.I) for kind, n in re.findall(r"(Part|Schedule) (\w+)", part))
+
+
+def schedules(question: str, acts: list[str], places) -> tuple[str, ...]:
+    numbers = {n.upper() for n in re.findall(r"\b(?:Schedule|Sch\.?) (\d+[A-Z]*)\b", question, re.I)}
+    return tuple(p for p in places if (m := re.search(r", Schedule (\w+)", p)) and m[1] in numbers and (not acts or p.split(", ")[0] in acts))
+
+
 class Planner:
     def __init__(self, client, titles: dict[str, str], refs: dict[str, str]):
         self.client, self.titles, self.refs = client, titles, refs
@@ -92,8 +103,10 @@ class Planner:
         except json.JSONDecodeError:     # cut off or refused: search with the question itself
             d = {"acts": [], "parts": [], "provisions": [], "date": None, "from_date": None, "to_date": None, "needs": ["text"], "search": question}
         refs = tuple(r for r in d["provisions"] if r in self.refs and named(r, question))
-        parts = tuple(dict.fromkeys(d["parts"])) or tuple(dict.fromkeys(self.refs[r] for r in refs))
+        parts = [p for p in d["parts"] if not refs or numbered(p, question)]      # a named provision settles its own Part
+        parts = tuple(dict.fromkeys([*(self.refs[r] for r in refs), *parts]))
         date, start, end = (day(d[k], question) for k in ("date", "from_date", "to_date"))
         if start and end:
             start, end = sorted((start, end))
-        return Plan(tuple(dict.fromkeys(d["acts"])), parts, refs, date, start, end, tuple(d["needs"]) or ("text",), d["search"] or question), row
+        return Plan(tuple(dict.fromkeys(d["acts"])), parts, refs, date, start, end, tuple(d["needs"]) or ("text",), d["search"] or question,
+                    schedules(question, d["acts"], self.titles)), row

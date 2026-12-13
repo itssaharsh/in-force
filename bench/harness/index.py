@@ -22,13 +22,15 @@ class Chunk:
     title: str
     versions: tuple[str, ...]   # dates of every version that holds exactly this text
     text: str
+    starts: str = ""            # the date it comes into force, when these versions print it before then
 
     @property
     def head(self) -> str:
         return f"{self.name}: {self.title}" if self.title else self.name
 
     def render(self) -> str:
-        return f"{self.head}\nIn the version{'s' * (len(self.versions) > 1)} dated {', '.join(self.versions)}\n{self.text}"
+        note = f", not yet in force: it applies from {self.starts}" if self.starts else ""
+        return f"{self.head}\nIn the version{'s' * (len(self.versions) > 1)} dated {', '.join(self.versions)}{note}\n{self.text}"
 
 
 def pieces(text: str, size: int = CHUNK) -> list[str]:
@@ -56,9 +58,9 @@ def chunk(provisions: list[Provision], collapse: bool) -> list[Chunk]:
     found: dict[tuple, list[str]] = {}
     for p in provisions:
         for i, text in enumerate(pieces(p.text)):
-            same = (p.key, p.name, p.title, text) + (() if collapse else (p.version, i))
+            same = (p.key, p.name, p.title, text, p.starts) + (() if collapse else (p.version, i))
             found.setdefault(same, []).append(p.version)
-    return [Chunk(k[0], k[1], k[2], tuple(sorted(set(v))), k[3]) for k, v in found.items()]
+    return [Chunk(k[0], k[1], k[2], tuple(sorted(set(v))), k[3], k[4]) for k, v in found.items()]
 
 
 class Models:

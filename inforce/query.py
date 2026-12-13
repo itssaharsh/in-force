@@ -16,6 +16,8 @@ from .plan import Plan
 from .structure import Corpus, version_name, wording_name
 
 HISTORY, CHANGE, HITS = 5000, 2400, 12
+WORDINGS = 12_000           # characters of full texts given for the history of one named provision
+FIRST, LINKED = 5, 8        # the best hits come first, then the provisions linked to them, then the other hits
 
 
 @dataclass
@@ -34,7 +36,7 @@ def allowed(index: Index, corpus: Corpus, plan: Plan) -> np.ndarray | None:
     when = [d for d in (plan.date, plan.start, plan.end) if d]
     if not when and not plan.parts and not plan.acts:
         return None
-    places = plan.parts or [x for x in corpus.parts if not plan.acts or x.split(", ")[0] in plan.acts]
+    places = plan.parts or plan.schedules or [x for x in corpus.parts if not plan.acts or x.split(", ")[0] in plan.acts]
     want: dict[str, set[str] | None] = {}
     for place in places:
         want[place] = {v for d in when if (v := corpus.in_force(place, d))} if when else None
@@ -95,7 +97,7 @@ class GraphSearch:
         place = self.corpus.by_ref[ref]
         when = self.corpus.in_force(place, date)
         run = next((r for r in self.corpus.wordings(place)[ref] if when and r[0] <= when and (not r[1] or when < r[1])), None)
-        return {"ref": ref, "name": wording_name(ref, run[0]), "from": run[0], "until": run[1], "title": run[2].title, "text": run[2].text} if run else None
+        return {"ref": ref, "name": wording_name(ref, run[0]), "from": run[0], "until": run[1], "starts": run[2].starts, "title": run[2].title, "text": run[2].text} if run else None
 
     async def linked(self, wording: str) -> tuple[list[dict], list[str]]:
         """What one wording states: the Acts that amended it, and the provisions it refers to."""
@@ -106,9 +108,26 @@ class GraphSearch:
         refers = [names[r.to_entity] for r in relations if r.type == "REFERS_TO" and names[r.to_entity] in self.corpus.by_ref]
         return sorted(amended, key=lambda x: x.get("date") or ""), refers
 
+    async def around(self, refs: list[str], as_of: str | None) -> list[tuple[str, str, dict]]:
+        """Provisions one step from these on REFERS_TO, either way, with the wording of each that applied on the date."""
+        edge: dict[str, tuple[str, str]] = {}
+        for ref in refs:
+            me = await self.wording(ref, as_of)
+            for other in (await self.linked(me["name"]))[1] if me else []:
+                edge.setdefault(other, (me["name"], other))
+            got = await self.walk("Provision", ref, types=["REFERS_TO"], direction="in")
+            for x in got.neighbors if got else []:
+                until, (other, start) = x.entity.properties.get("until"), x.entity.name.rsplit(", wording from ", 1)
+                if start <= as_of and not (until and until <= as_of) if as_of else not until:
+                    edge.setdefault(other, (x.entity.name, ref))
+        found = [o for o in edge if o not in refs and o in self.corpus.by_ref]
+        wordings = await asyncio.gather(*(self.wording(o, as_of) for o in found))
+        return [(*edge[o], w) for o, w in zip(found, wordings) if w and not w.get("repealed")]
+
     def text_block(self, w: dict, only: str | None = None) -> str:
         until = f"until the version dated {w['until']}" if w.get("until") else "and is in the latest version"
-        return f"{self.corpus.name_of[w['ref']]}: {w['title']}\nThis text applies from the version dated {w['from']} {until}\n{only or w['text']}"
+        note = f"is printed from the version dated {w['from']} {until}, but was not yet in force: it applies from {w['starts']}" if w.get("starts") else f"applies from the version dated {w['from']} {until}"
+        return f"{self.corpus.name_of[w['ref']]}: {w['title']}\nThis text {note}\n{only or w['text']}"
 
     async def life(self, ref: str) -> dict:
         """Every wording a provision has had and the Acts that made each one, for the page to draw."""
@@ -117,7 +136,7 @@ class GraphSearch:
         wordings, before = [], ""
         for name, w in seen.items():
             new = [a for a in (await self.linked(name))[0] if before < (a.get("date") or "") <= w["from"]]
-            wordings.append({"from": w["from"], "until": w.get("until"), "title": w["title"], "text": w["text"], "made_by": new if before else []})
+            wordings.append({"from": w["from"], "until": w.get("until"), "starts": w.get("starts"), "repealed": bool(w.get("repealed")), "title": w["title"], "text": w["text"], "made_by": new if before else []})
             before = w["from"]
         return {"ref": ref, "versions": dates, "wordings": wordings}
 
@@ -170,16 +189,24 @@ class GraphSearch:
 
         async def add(ref: str, date: str | None, only: str | None = None) -> None:
             w = await self.wording(ref, date) if edges else self.stored(ref, date)
-            if w and (w["name"], only) not in used:
+            if w and (w["name"], only) not in used and (w["name"], None) not in used:
                 used[w["name"], only] = None
                 texts.blocks.append(self.text_block(w, only))
                 texts.step("text", ref, "HAS_WORDING", w["name"], date=w["from"], until=w.get("until"))
 
+        history = bool({"versions", "changes"} & set(plan.needs))
         for ref in plan.provisions:
             place = self.corpus.by_ref[ref]
+            if edges and history:           # every wording it has had, when they fit
+                dates = [d for d in self.corpus.dates(place) if (not plan.start or d >= (self.corpus.in_force(place, plan.start) or "")) and (not plan.end or d <= plan.end)]
+                life = {w["name"]: w for w in await asyncio.gather(*(self.wording(ref, d) for d in dates)) if w}
+                if sum(len(w["text"]) for w in life.values()) <= WORDINGS:
+                    for w in life.values():
+                        await add(ref, w["from"])
             for d in dict.fromkeys([plan.date, plan.start, plan.end] if (plan.date or plan.start or plan.end) else [None]):
                 if d or not (plan.date or plan.start or plan.end):
                     await add(ref, self.corpus.in_force(place, d))
+        named = len(texts.blocks)
         for i in hits:
             c = self.index.chunks[i]
             ref, place = self.corpus.ref_of[c.key], self.corpus.place_of[c.key]
@@ -191,23 +218,21 @@ class GraphSearch:
             await add(ref, version, None if whole and len(whole.text) <= 3000 else c.text)
         if not edges:
             return texts
-        if {"versions", "changes"} & set(plan.needs):
+        if history:
             for place in places:
                 dates, changed = await self.timeline(place)
                 if dates:
                     self.history(place, dates, changed, found)
-                if dates and "changes" in plan.needs:
+                if dates and ("changes" in plan.needs or plan.provisions):
                     await self.change_blocks(place, dates, changed, plan, question, found)
-        linked, seen = Found(), {name for name, _ in used}
-        for source in list(dict.fromkeys(name for name, _ in used))[:3]:
-            for other in (await self.linked(source))[1][:6]:
-                w = await self.wording(other, as_of)
-                if w and w["name"] not in seen:
-                    seen.add(w["name"])
-                    linked.blocks.append(self.text_block(w)[:1800])
-                    linked.step("reference", source, "REFERS_TO", other, date=w["from"])
-        out = Found()
-        for part in (found, texts, linked):       # the history first, when the question asks for one
-            out.blocks += part.blocks
-            out.path += part.path
+        linked, refs = Found(), list(dict.fromkeys(name.rsplit(", wording from ", 1)[0] for name, _ in used))[:3]
+        near = [x for x in await self.around(refs, as_of) if (x[2]["name"], None) not in used]
+        if near:
+            score = self.index.models.rerank(question, [self.text_block(w)[:1800] for *_, w in near])
+            for _, (start, end, w) in sorted(zip(score, near), key=lambda x: -x[0])[:LINKED]:
+                linked.blocks.append(self.text_block(w)[:3000])
+                linked.step("reference", start, "REFERS_TO", end, date=w["from"])
+        first = max(FIRST, named)
+        out = Found(path=found.path + texts.path + linked.path)       # the history first, when the question asks for one
+        out.blocks = list(dict.fromkeys(found.blocks + texts.blocks[:first] + linked.blocks + texts.blocks[first:]))
         return out

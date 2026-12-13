@@ -14,6 +14,8 @@ EXTENT = re.compile(r"(?:(?<=\S)|(?<=\]) )(?:E\+W\+S\+N\.I\.|E\+W\+N\.I\.|E\+W\+
 # Headings of the Act itself carry a territorial mark or a footnote. A heading without either is quoted text that this
 # provision inserts into another Act, so it is part of the provision's own words.
 OWN = re.compile(r"E\+W|U\.K\.|N\.I\.|\SS\.$|\[F\d+\]")
+DIVISION = re.compile(r"^((?:PART|Part|CHAPTER|Chapter) \w+?) ?(?:E\+W\+S\+N\.I\.|E\+W\+N\.I\.|E\+W\+S|E\+W|S\+N\.I\.|N\.I\.|U\.K\.) ?(?=\S)")   # "Part 1E+W+SPublic authorities"
+VALID = re.compile(r"^Valid from (\d\d)/(\d\d)/(\d{4})$")       # the heading or paragraph that follows is not law until then
 HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
 LEAD = re.compile(r"^(?:\[*F\d+\]\s*|\[\s*)+")        # "[[F15] 19A..." -> "19A..."
 NUMBERED = re.compile(r"^((?:\[*F\d+\]\s*|\[\s*)*)(\d+(?:[A-Z]+\d+)?[A-Z]*?)(?:E\+W\+S\+N\.I\.|E\+W\+N\.I\.|E\+W\+S|E\+W|S\+N\.I\.|N\.I\.|U\.K\.)")
@@ -32,6 +34,12 @@ class Provision:
     version: str   # ISO date the text took effect, from the file header
     text: str
     place: str = ""   # "Equality Act 2010, Part 2", from the file's first line
+    starts: str = ""  # the date it comes into force, when this version prints it before then
+    heads: int = 0    # how many lines at the top of the text are headings
+
+    @property
+    def body(self) -> str:
+        return "\n".join(self.text.split("\n")[self.heads:])
 
     @property
     def name(self) -> str:
@@ -52,7 +60,7 @@ class Provision:
 
     @property
     def digest(self) -> str:
-        return hashlib.sha256(f"{self.title}\n{self.text}".encode()).hexdigest()[:16]
+        return hashlib.sha256(f"{self.title}\n{self.text}{self.starts}".encode()).hexdigest()[:16]
 
 
 def unlink(line: str) -> str:
@@ -67,7 +75,7 @@ def unlink(line: str) -> str:
 
 def clean(line: str) -> str:
     """Drop link targets and editorial glyphs, keep every word of the Act and its amendment notes."""
-    return re.sub(r"[ \t]+", " ", EXTENT.sub("", unlink(line))).strip()
+    return re.sub(r"[ \t]+", " ", EXTENT.sub("", DIVISION.sub(r"\1 ", unlink(line)))).strip()
 
 
 def renumber(text: str) -> str:
@@ -109,7 +117,7 @@ def order(number: str) -> tuple:
 def split_paragraph(line: str, last: str, seen: set[str]) -> str | None:
     """The number of a schedule paragraph that starts on this line, if one does and it follows the last one."""
     body = LEAD.sub("", line)
-    m = re.match(r"^(\d+(?:[A-Z]+\d+)?)([A-Z]*)(?=\s*(?:\[|\(|\. \.|“|$))", body)
+    m = re.match(r"^(\d+(?:[A-Z]+\d+)?)([A-Z]*)(?=\s*(?:\[|\(|\.\(|\. \.|“|$))", body)
     if m:
         number = m.group(1) + m.group(2)
     else:
@@ -132,11 +140,14 @@ def read_file(path: Path) -> list[Provision]:
     pending: list[str] = []      # unnumbered headings, and the notes under them, belong to the provision that follows
     cross = ""                   # the last unnumbered heading: a schedule paragraph has no other title
     seen: set[str] = set()
+    valid = ""                   # a "Valid from" date waiting for the heading or paragraph it belongs to
+    marks: list[tuple[int, str]] = []      # headings marked so, as (level, date), from the outside in
+    starts, heads = "", 0
 
     def flush() -> None:
         body = renumber("\n".join(x for x in lines if x))
         if body:
-            out.append(Provision(act, part, number, title, version, body, place))
+            out.append(Provision(act, part, number, title, version, body, place, starts, heads))
 
     for raw in path.read_text(encoding="utf-8").splitlines():
         if raw.startswith(("Source:", "Version:", "---")):
@@ -145,15 +156,21 @@ def read_file(path: Path) -> list[Provision]:
         text = clean(m.group(2) if m else raw)
         if not text:
             continue
+        if found := VALID.match(text):
+            valid = "-".join(reversed(found.groups()))
+            continue
         if m and not place:
             place = text.replace(" - ", ", ")
             continue
         if m and not OWN.search(unlink(m.group(2))):
             m = None
         if m:
+            marks = [x for x in marks if x[0] < len(m.group(1))] + ([(len(m.group(1)), valid)] if valid else [])
+            valid = ""
             found = None if schedule else split_heading(text)
             if found:
                 flush()
+                starts, heads = marks[-1][1] if marks else "", len(pending)
                 number, title = found[0], EXTENT.sub("", found[1]).strip(" ]")
                 lines, pending = pending, []
             else:
@@ -163,6 +180,7 @@ def read_file(path: Path) -> list[Provision]:
         start = split_paragraph(text, number, seen) if schedule else None
         if start:
             flush()
+            starts, heads, valid = valid or (marks[-1][1] if marks else ""), len(pending), ""
             seen.add(start)
             number, title = start, cross
             lines, pending = pending, []

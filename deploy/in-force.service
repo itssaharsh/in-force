@@ -1,0 +1,17 @@
+[Unit]
+Description=In Force question service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/app
+# SITE_KEY and HYDRADB_TOKEN, readable by this user only. The model key is read from app/.env.
+EnvironmentFile=/home/ubuntu/site.env
+Environment=PRODUCT_DATA=/home/ubuntu/product
+ExecStart=/home/ubuntu/venv/bin/uvicorn inforce.serve:app --host 127.0.0.1 --port 8000 --no-access-log
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

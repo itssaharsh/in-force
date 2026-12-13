@@ -3,7 +3,7 @@ import pytest
 from bench.harness.corpus import Provision
 from inforce.build import connect
 from inforce.extract import to_facts
-from inforce.plan import day, named
+from inforce.plan import day, named, numbered, schedules
 from inforce.query import late
 from inforce.structure import Corpus, changes, facts
 
@@ -34,6 +34,20 @@ def test_changes_between_versions():
     assert changes(v["2015-01-01"], v["2020-01-01"]) == {"Test Act 2010, section 2": "removed", "Test Act 2010, section 3": "repealed"}
 
 
+def test_changes_that_are_not_new_words():
+    """Equality Act 2010 section 40 was printed in July 2010 and became law in October. A repealed paragraph keeps its heading."""
+    place = "Test Act 2010, Schedule 1"
+    old = {"a": Provision("t", "schedule_1", "4", "Heading", "2010-07-06", "Heading\n4 Words", place, "2010-10-01", 1), "b": text("5", "2010-07-06", "Heading\nWords")}
+    new = {"a": Provision("t", "schedule_1", "4", "Heading", "2010-10-01", "Heading\n4 Words", place, "", 1), "b": Provision("t", "part_1", "5", "Heading", "2010-10-01", "Heading\n[F1] 5 . . . .", place, "", 1)}
+    assert changes(old, new) == {"a": "came into force", "b": "repealed"}
+
+
+def test_a_schedule_named_without_its_part_covers_all_its_parts():
+    places = ["Test Act 2010, Schedule 5 Part 1", "Test Act 2010, Schedule 5 Part 2", "Test Act 2010, Schedule 15", "Test Act 2010, Part 5", "Other Act 2011, Schedule 5"]
+    assert schedules("Under Schedule 5 to the Test Act 2010?", ["Test Act 2010"], places) == ("Test Act 2010, Schedule 5 Part 1", "Test Act 2010, Schedule 5 Part 2")
+    assert schedules("Under Part 5?", ["Test Act 2010"], places) == ()
+
+
 def test_extracted_facts_hang_on_the_wording():
     found = {"amendments": [{"instrument": "Finance Act 2014", "date": "2015-01-01", "detail": "words substituted"}],
              "refers_to": ["Test Act 2010, section 2(3)(a)", "Test Act 2010, section 1"], "defines": ["employer"]}
@@ -56,3 +70,8 @@ def test_only_what_the_question_says_reaches_the_lookup():
     assert not named("Equality Act 2010, section 40", "Since when must employers prevent sexual harassment?")
     assert named("Finance Act 2003, Schedule 7 paragraph 4A", "Schedule 7, para 4A") and not named("Finance Act 2003, Schedule 7 paragraph 4A", "Schedule 7, para 4")
     assert day("2012-03-01", "In March 2012?") and day("2024-04-05", "for the tax year 2023-24") and not day("2024-10-26", "Since when?")
+
+
+def test_a_part_counts_only_when_the_question_gives_its_number():
+    assert numbered("Test Act 2010, Schedule 4 Part 5", "in Schedule 4, Part 5")
+    assert not numbered("Test Act 2010, Schedule 4 Part 5", "paragraph 6 of Schedule 4") and not numbered("Test Act 2010, Part 1", "Part 11")

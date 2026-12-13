@@ -69,18 +69,20 @@ def changes(before: dict[str, Provision], after: dict[str, Provision]) -> dict[s
     """What happened to each provision between two versions of a Part."""
     out = {}
     for ref in list(after) + [r for r in before if r not in after]:
-        if ref.endswith("opening text"):
-            continue                # headings above the first provision
         old, new = before.get(ref), after.get(ref)
+        if ref.endswith("opening text") and not (old and new and law(old.text) != law(new.text)):
+            continue                # only headings above the first provision
         if old is None:
             out[ref] = "inserted"
         elif new is None:
             out[ref] = "removed"
         elif old.digest != new.digest:
-            if empty(new.text) and not empty(old.text):
+            if empty(new.body) and not empty(old.body):
                 out[ref] = "repealed"
             elif law(f"{old.title} {old.text}") != law(f"{new.title} {new.text}"):
                 out[ref] = "amended"
+            elif old.starts and not new.starts:
+                out[ref] = "came into force"
             else:
                 out[ref] = "notes only"
     return out
@@ -98,7 +100,8 @@ def facts(corpus: Corpus, place: str) -> dict:
     for ref, runs in corpus.wordings(place).items():
         for start, end, p in runs:
             name = wording_name(ref, start)
-            entities.append({"type": "Wording", "name": name, "properties": {"from": start, "title": p.title, "text": p.text, **({"until": end} if end else {})}})
+            entities.append({"type": "Wording", "name": name, "properties": {"from": start, "title": p.title, "text": p.text, **({"until": end} if end else {}),
+                                                                                  **({"starts": p.starts} if p.starts else {}), **({"repealed": True} if empty(p.body) else {})}})
             relations.append({"from_entity": entity_id("Provision", ref), "type": "HAS_WORDING", "to_entity": entity_id("Wording", name), "event_time": start})
     for i, d in enumerate(dates):
         me = entity_id("Version", version_name(place, d))

@@ -1,0 +1,13 @@
+# The address is the server's own, through sslip.io, so there is no domain to buy.
+65-0-159-113.sslip.io {
+	request_body {
+		max_size 4KB
+	}
+	@open path /api/ask /api/health
+	handle @open {
+		reverse_proxy 127.0.0.1:8000
+	}
+	handle {
+		respond 404
+	}
+}

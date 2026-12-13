@@ -15,7 +15,7 @@ from .llm import Client
 from .methods import METHODS, PLANNED, Library, prompt
 
 BENCH = Path(__file__).parents[1]
-SETS = {"dev": BENCH / "dev" / "questions.jsonl", "test": BENCH / "data" / "questions.jsonl"}
+SETS = {"dev": BENCH / "dev" / "questions.jsonl", "dev2": BENCH / "dev" / "questions2.jsonl", "test": BENCH / "data" / "questions.jsonl"}
 
 
 def rows(path: Path) -> list[dict]:

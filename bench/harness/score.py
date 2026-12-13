@@ -10,7 +10,7 @@ from .llm import Client
 from .methods import METHODS
 from .run import BENCH, SETS, rows
 
-GOLD = {"dev": BENCH / "dev" / "gold.jsonl", "test": BENCH / "data" / "gold.jsonl"}
+GOLD = {"dev": BENCH / "dev" / "gold.jsonl", "dev2": BENCH / "dev" / "gold2.jsonl", "test": BENCH / "data" / "gold.jsonl"}
 JUDGE_MODEL = "claude-sonnet-5-5"
 JUDGE = """You mark answers to questions about UK legislation against a reference answer.
 
