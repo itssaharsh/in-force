@@ -95,3 +95,21 @@ An independent review of the code arrived at about 22:35 IST on 13 December, whi
 - `replay` now also compares each answer's tokens, cost and answering time with the recorded reply. Before, an edited cost passed. The benchmark repeats 17 of its questions word for word; where two of them were asked at the same moment, two replies were recorded, and `replay` accepts the one that the answer came from. All 547 questions are scored as they stand.
 - "Wrongly said there is no answer" no longer counts an answer that the judge marked right.
 - The scorer reports how many answers got no verdict. They count as wrong.
+
+## A second test, of what the relations add
+
+Registered at 23:55 IST on 13 December, **after** the scores on the public benchmark were known and before any question below was written.
+
+**Why.** On the public benchmark the graph beats Strong RAG by 19.9 points and does not beat the same search with a date filter (85.4% against 87.6% as frozen and 85.7% repaired). Its questions name the Part they are about in 518 of 547 cases, so a filter by Part and date does most of the work. They do not show whether walking relations is worth having. This test asks that.
+
+**It is our own test, so it counts for less.** The public benchmark stays the headline. This result is reported beside it as a test we wrote ourselves, whichever way it goes. If the graph is not ahead of the better date filter here, the README says that we found no gain in accuracy from the relations.
+
+| Rule | |
+|---|---|
+| Questions | 120, in six kinds of 20. Two kinds have no reason to favour a graph: `current` (today's text) and `dated_subject` (the text on a date, asked by subject without naming the Part). Four need a link between texts, so a graph should do better if it is any use: `which_act` (what made a change, and when), `by_act` (what a named Act changed), `history` (how one provision has read over time), `linked` (the answer needs a provision and another that it refers to) |
+| Authors | two agents that see only the Acts' text. They are not shown the code, the methods, the development questions, the benchmark's questions or any result, and are not told what is being compared |
+| Reference answers | each with word-for-word quotes from the files, checked by code; then each author checks the other's answers against the files. Faulty questions are corrected or dropped at that stage and not later |
+| Overlap | a question that shares half of its words with a benchmark or development question is dropped |
+| Sealing | questions and answers are committed before any method sees them |
+| Run | all six methods, unchanged, once. Same model, prompt, limits and judge |
+| Report | accuracy for each method and kind, with the paired interval for graph minus the better date filter |
