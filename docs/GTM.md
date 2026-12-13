@@ -17,7 +17,7 @@ AI makes this worse when it gives the current text without saying so. A Stanford
 
 ## What organisations pay today
 
-All from public contract records.
+From public contract notices, and for Rushcliffe its reply to a freedom of information request.
 
 | Buyer | What for | Price |
 |---|---|---|

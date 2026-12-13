@@ -20,7 +20,7 @@ Each line is scored 0 to 5. Split sizes were read from the Hugging Face dataset 
 | b. Official split and gold | 4: gold is model-written and corpus-checked; the authors' audit of 60 legal items found none wrong, one partly right | 3: long synthetic answers; scored on passages | 5: expert labels |
 | c. A paying buyer | 5: law firm knowledge teams, tax and payroll teams | 4: compliance teams | 4: contract review teams |
 | d. Cost to run | 4: 2.15M tokens of distinct text | 4: about 1.3M tokens | 5: about 0.35M tokens |
-| e. Few rivals will pick it | 5: published 16 November 2026 | 4 | 3 |
+| e. Few rivals will pick it | 5: the dataset went up on Hugging Face on 16 November 2026 | 4 | 3 |
 | **Total of 25** | **23** | **19** | **18** |
 
 ## Rejected for having no official test split

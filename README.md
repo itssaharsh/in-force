@@ -15,7 +15,7 @@
 | **Graph** | 85.4% | 82.4 to 88.3 |  | $1.82 | 6.7 s | 13.2 s |
 <!-- /results -->
 
-<!-- rival -->The best method without the graph is Strong RAG + date filter, at 87.6%. Against it the graph's difference is -2.2 points (95% interval -5.1 to +0.9).<!-- /rival --> So on this benchmark the gain comes from knowing which Part and which date a question is about, and the graph's links add nothing that shows. Its questions name the Part in <!-- named -->518 of 547<!-- /named --> cases, which is all a filter needs.
+<!-- rival -->The best method without the graph is Strong RAG + date filter, at 87.6%. Against it the graph's difference is -2.2 points (95% interval -5.1 to +0.9).<!-- /rival --> So on this benchmark the gain comes from knowing which Part and which date a question is about, and the graph's links add nothing that shows. Its questions name the Part, or a section in it, in <!-- named -->518 of 547<!-- /named --> cases, which is all a filter needs.
 
 **Where the graph is ahead:** questions such as what one Act changed in another, or how a section has read over time. On [a second test](#a-second-test-which-we-wrote) of such questions, which we wrote ourselves and sealed before any method ran, <!-- linked -->the graph gets 85.6% of 118 questions and the better date filter 76.3%, a difference of +9.3 points (95% interval +2.5 to +16.1)<!-- /linked -->.
 
@@ -104,7 +104,7 @@ Every type in the benchmark. The last column gives the 95% interval for the grap
 
 ## A second test, which we wrote
 
-Nearly every question in the public benchmark names its Part, so it cannot show what links are for. Advisers also ask what one Act changed in another, or how a section has read over the years. So we wrote a second test of 118 questions in six kinds.
+Nearly every question in the public benchmark names its Part or section, so it cannot show what links are for. Advisers also ask what one Act changed in another, or how a section has read over the years. So we wrote a second test of 118 questions in six kinds.
 
 Its authors saw only the Acts' text. Every answer rests on word-for-word quotes, and other agents checked it against the Acts. Questions and answers were [committed](bench/second/) before any method saw them. Each method then ran once, unchanged.
 
