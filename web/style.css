@@ -65,11 +65,12 @@ h1{font-weight:900;font-size:clamp(42px,5.7vw,80px);line-height:.96;letter-spaci
 .fan{list-style:none;padding:0 0 0 108px;position:relative}
 .fan li{position:relative;padding-bottom:8px}.fan li[hidden]{display:none}
 .fan li:before{content:"";position:absolute;left:-34px;top:-54px;bottom:calc(100% - 26px);width:30px;border:solid var(--accent);border-width:0 0 3px 3px;border-radius:0 0 0 12px}
+.fan li:has(+li:not([hidden])):after{content:"";position:absolute;left:-34px;top:0;bottom:0;border-left:3px solid var(--accent)}
 .fan .law-name{font:700 15px/1.3 Figtree;color:var(--muted);padding:4px 0 8px}.fan .law-name:before{border-bottom:0;border-radius:0;bottom:0}
 .fan button{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;text-align:left;background:var(--tint);border-radius:11px;padding:9px 14px;color:var(--body);line-height:1.35;box-shadow:inset 0 1px 0 #ffffffb0;transition:background .2s,transform .15s var(--ease),box-shadow .2s}
 .fan button:hover{transform:translateX(3px);box-shadow:var(--s1),inset 0 1px 0 #ffffffb0}
 .fan button span,.fan button small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fan button b{color:var(--ink)}.fan time{font-weight:600;font-size:14px;color:var(--ink);white-space:nowrap}
-.fan small{grid-column:1/-1;font-size:14px;color:var(--muted)}
+.fan small{grid-column:1/-1;font-size:14px;color:var(--muted)}.fan small::first-letter{text-transform:uppercase}
 .fan button[aria-pressed=true]{background:linear-gradient(var(--deep-2),var(--deep));color:#e9efff;box-shadow:inset 0 1px 0 #ffffff4d,0 10px 22px #17308c4d}.fan button[aria-pressed=true] :is(b,time){color:#fff}.fan button[aria-pressed=true] small{color:#c4d3ff}
 .all{margin:6px 0 0 108px;font-weight:700;color:var(--deep);text-decoration:underline;text-underline-offset:3px;padding:6px 0}
 #path{list-style:none;padding:0;margin-top:20px;display:flex;flex-wrap:wrap;gap:6px 0;font-size:14px;align-items:center}
@@ -134,13 +135,13 @@ footer{margin-top:80px;padding:26px 0 44px;border-top:1px solid var(--line);font
   .sheet{grid-template-columns:1fr}.answer{order:-1;border-radius:var(--r3) var(--r3) 0 0}.time{padding-top:150px}
   #calendar{top:26px;width:104px;margin-left:-52px;height:112px;border-radius:14px}#calendar b{font-size:14px;line-height:28px;border-radius:14px 14px 0 0}#calendar strong{font-size:48px;line-height:48px;margin-top:4px}#calendar i{font-size:18px;line-height:22px}#calendar.wide strong{font-size:36px}#calendar.wide i{font-size:13px}.more{max-height:190px}
   .sheet{margin-top:22px}.read{grid-template-columns:1fr}
-  .fanned #calendar{left:calc(34px + 52px)}.fan-head{margin:-112px 0 40px 124px;min-height:86px}.fan{padding-left:64px}.fan li:before{left:-14px;width:12px}.all{margin-left:64px}
+  .fanned #calendar{left:calc(34px + 52px)}.fan-head{margin:-112px 0 40px 124px;min-height:86px}.fan{padding-left:64px}.fan li:before{left:-14px;width:12px}.fan li:after{left:-14px!important}.all{margin-left:64px}
 }
 @media(max-width:640px){
   nav a:nth-child(2){display:none}nav{gap:18px}
   #ask{flex-direction:column}#q{flex:none;width:100%}#go{min-height:48px}#q{font-size:16px}
   .try{align-items:flex-start;flex-direction:column;gap:6px}#examples button{border-radius:14px;text-align:left}
   .time{padding-inline:18px}#calendar{left:calc(18px + (100% - 36px)*var(--x)/100)}.answer{padding:22px 20px}
-  .fanned #calendar{left:70px}.fan{padding-left:24px}.fan li:before{left:-16px;width:14px}.all{margin-left:24px}.fan button{grid-template-columns:1fr}.fan time{order:-1}.fan button span{white-space:normal}
+  .fanned #calendar{left:70px}.fan{padding-left:24px}.fan li:before{left:-16px;width:14px}.fan li:after{left:-16px!important}.all{margin-left:24px}.fan button{grid-template-columns:1fr}.fan time{order:-1}.fan button span{white-space:normal}
 }
 @media(prefers-reduced-motion:reduce){*,*:before{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
