@@ -81,6 +81,6 @@ def blocks(act: str, rows: list[dict]) -> list[str]:
         if r["held"] and r["wordings"]:
             old, new = ("" if r["new"] else r["wordings"][0]["text"]), r["wordings"][-1]["text"]
             before, after = difference(old, new, SIZE)
-            dates = ", ".join(n["date"] for n in r["notes"] if n["date"])
-            out.append("\n".join([line(r), f"Changed by the {act}" + (f" from {dates}" if dates else ""), *([f"Before:\n{before}"] if before else []), *([f"After:\n{after}"] if after else [])]))
+            what = "; ".join((f"from {n['date']}: " if n["date"] else "") + (n["detail"] or "amended") for n in r["notes"])
+            out.append("\n".join([line(r), f"Changed by the {act}, {what}", "The texts are from the versions before and after. Any other difference between them was made by another Act", *([f"Before:\n{before}"] if before else []), *([f"After:\n{after}"] if after else [])]))
     return ["\n".join([f"Every provision changed by the {act}", f"{len(rows)} in the Parts held here, from the note each one prints", *listed]), *out[:TEXTS]]

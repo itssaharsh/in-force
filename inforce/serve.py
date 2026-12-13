@@ -97,10 +97,13 @@ async def answer(library: Library, client: Client, question: str, method: str = 
     start = time.perf_counter()
     library.planner.client = client
     plan, planned = await asyncio.to_thread(library.planner.plan, question) if method == "graph" else (None, None)
-    sources, path, _ = await library.sources(method, question, plan)
     known = await instruments(library.graph.graph) if plan else {}
     act = amending(question, known, {t.split(", ")[0] for t in library.titles}) if known else None
     changed = await changed_by(library.graph, known[act], plan) if act else []
+    fan = {"name": act, "rows": changed} if len(changed) > 1 and "changes" in plan.needs else None
+    sources, path = [], []
+    if not fan:             # with the whole list in hand, other passages would only add changes that other Acts made
+        sources, path, _ = await library.sources(method, question, plan)
     if changed:
         sources = first(blocks(act, changed), sources)
     found = time.perf_counter() - start
@@ -112,7 +115,6 @@ async def answer(library: Library, client: Client, question: str, method: str = 
         usd += other[1] + second["usd"]
         if not NOTHING.match(second["text"]):
             reply, sources, path = second, wider, steps
-    fan = {"name": act, "rows": changed} if len(changed) > 1 and "changes" in plan.needs else None
     drawn = await picture(library, reply["text"], sources, path, plan.date) if plan and not fan else None
     return {"question": question, "answer": reply["text"], "sources": sources, "path": path, "picture": drawn, "usd": usd,
             "act": fan,
