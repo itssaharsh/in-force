@@ -1,0 +1,85 @@
+"""The part of the graph that needs no model: which dated versions exist, what replaced what, and which provisions changed."""
+import re
+from collections import defaultdict
+
+from bench.harness.corpus import NOTE, Provision
+
+MARK = re.compile(r"\[[FCIPS]\d+\]")
+
+
+def law(text: str) -> str:
+    """The words of the law without editorial notes and footnote markers, for telling a real change from a new note."""
+    lines = [MARK.sub("", x) for x in text.split("\n") if not NOTE.match(x)]
+    return re.sub(r"[\[\]\s]+", " ", " ".join(lines)).strip()
+
+
+def empty(text: str) -> bool:
+    """A repealed provision is printed as a row of dots."""
+    return not re.search(r"[A-Za-z]{2}", law(text))
+
+
+def version_name(place: str, date: str) -> str:
+    return f"{place}, version dated {date}"
+
+
+class Corpus:
+    """Provision texts by Part, date and number."""
+
+    def __init__(self, provisions: list[Provision]):
+        self.parts: dict[str, dict[str, dict[str, Provision]]] = defaultdict(lambda: defaultdict(dict))
+        self.by_ref: dict[str, str] = {}
+        for p in provisions:
+            self.parts[p.place][p.version][p.ref] = p
+            self.by_ref.setdefault(p.ref, p.place)
+
+    def dates(self, place: str) -> list[str]:
+        return sorted(self.parts[place])
+
+    def in_force(self, place: str, date: str | None) -> str | None:
+        """The date of the version that applied on `date`, or the latest version when no date is given."""
+        return max((d for d in self.parts[place] if not date or d <= date), default=None)
+
+    def text(self, ref: str, version: str) -> Provision | None:
+        return self.parts[self.by_ref[ref]].get(version, {}).get(ref)
+
+
+def changes(before: dict[str, Provision], after: dict[str, Provision]) -> dict[str, str]:
+    """What happened to each provision between two versions of a Part."""
+    out = {}
+    for ref in list(after) + [r for r in before if r not in after]:
+        old, new = before.get(ref), after.get(ref)
+        if old is None:
+            out[ref] = "inserted"
+        elif new is None:
+            out[ref] = "removed"
+        elif old.digest != new.digest:
+            if empty(new.text) and not empty(old.text):
+                out[ref] = "repealed"
+            elif law(f"{old.title} {old.text}") != law(f"{new.title} {new.text}"):
+                out[ref] = "amended"
+            else:
+                out[ref] = "notes only"
+    return out
+
+
+def facts(corpus: Corpus, place: str) -> dict:
+    """Entities and relations for one Part: its versions in order, its provisions, and what changed in each version."""
+    from selfgraph import entity_id
+    dates, versions = corpus.dates(place), corpus.parts[place]
+    part = entity_id("Part", place)
+    refs = list(dict.fromkeys(r for d in dates for r in versions[d]))
+    entities = [{"type": "Part", "name": place, "properties": {"versions": len(dates), "first": dates[0], "latest": dates[-1]}}]
+    entities += [{"type": "Provision", "name": r} for r in refs]
+    relations = [{"from_entity": entity_id("Provision", r), "type": "IN_PART", "to_entity": part, "event_time": dates[0]} for r in refs]
+    for i, d in enumerate(dates):
+        me = entity_id("Version", version_name(place, d))
+        entities.append({"type": "Version", "name": version_name(place, d), "properties": {"date": d, "number": i + 1}})
+        relations.append({"from_entity": me, "type": "VERSION_OF", "to_entity": part, "event_time": d, "properties": {"date": d}})
+        if not i:
+            continue
+        relations.append({"from_entity": me, "type": "REPLACES", "to_entity": entity_id("Version", version_name(place, dates[i - 1])),
+                          "event_time": d, "properties": {"date": d, "previous": dates[i - 1]}})
+        for ref, kind in changes(versions[dates[i - 1]], versions[d]).items():
+            relations.append({"from_entity": entity_id("Provision", ref), "type": "CHANGED_IN", "to_entity": me,
+                              "event_time": d, "properties": {"kind": kind, "date": d, "previous": dates[i - 1]}})
+    return {"entities": entities, "relations": relations}

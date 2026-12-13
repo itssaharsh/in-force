@@ -50,3 +50,4 @@ storage_state*.json
 PROJECT_MEMORY.md
 TASKS.md
 bench/data/
+bench/cache/

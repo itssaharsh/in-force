@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from bench.harness.corpus import clean, load, split_heading
+from bench.harness.corpus import clean, load, renumber, split_heading
 
 ROOT = Path(__file__).parents[1] / "data" / "corpus"
 
@@ -29,6 +29,11 @@ def test_territorial_mark_after_number():
     assert clean("3U.K.In section 11AA(1) of the Act") == "3 In section 11AA(1) of the Act"
 
 
+def test_notes_are_numbered_within_a_provision():
+    assert renumber("[[F31] 4 years] or [F30] x\n[F31] Words substituted") == "[[F1] 4 years] or [F2] x\n[F1] Words substituted"
+    assert clean('I1[S. 18](/id/ukpga/2003/14/section/18 "Go to S. 18") wholly in force') == "[I1] S. 18 wholly in force"
+
+
 @pytest.fixture(scope="module")
 def provisions():
     if not ROOT.exists():
@@ -38,7 +43,13 @@ def provisions():
 
 def test_one_record_per_provision_and_date(provisions):
     keys = [(p.key, p.version) for p in provisions]
-    assert len(keys) == len(set(keys)) == 8746
+    assert len(keys) == len(set(keys)) == 8407
+
+
+def test_quoted_sections_stay_inside_the_provision_that_inserts_them(provisions):
+    """Finance Act 2003 Part 1 inserts sections 17 to 20C into another Act. They are not sections of this one."""
+    assert not [p for p in provisions if p.place == "Finance Act 2003, Part 1" and p.number in ("18", "19", "20")]
+    assert len({(p.ref, p.place) for p in provisions}) == len({p.ref for p in provisions})
 
 
 def test_numbering_agrees_with_amendment_notes(provisions):

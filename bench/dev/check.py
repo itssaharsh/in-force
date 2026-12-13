@@ -8,7 +8,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "harness"))
-from corpus import read_file  # noqa: E402
+from corpus import clean  # noqa: E402
 
 CORPUS = HERE.parent / "data" / "corpus"
 KINDS = ("current", "as_of", "when_changed", "what_changed", "versions", "unanswerable")
@@ -44,7 +44,7 @@ _cache = {}
 
 def cleaned(rel):
     if rel not in _cache:
-        _cache[rel] = "\n".join(f"{p.title}\n{p.text}" for p in read_file(CORPUS / rel))
+        _cache[rel] = "\n".join(clean(x.lstrip("# ")) for x in (CORPUS / rel).read_text(encoding="utf-8").splitlines())
     return _cache[rel]
 
 
