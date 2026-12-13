@@ -67,7 +67,7 @@ def first(new: list[str], sources: list[str]) -> list[str]:
 async def picture(library: Library, reply: str, sources: list[str], path: list[dict], date: str | None) -> dict:
     """The provisions the answer cites, each with every wording it has had, read from the graph."""
     refs = {name: ref for ref, name in library.corpus.name_of.items()}
-    cited = [int(n) for group in re.findall(r"\[([\d, ]+)\]", reply) for n in group.split(",") if n.strip()]
+    cited = [int(n) for group in re.findall(r"\[([\d, ]+)\]", reply) for n in re.findall(r"\d+", group)]
     named = [refs.get(sources[n - 1].split("\n", 1)[0].split("] ", 1)[1].split(": ", 1)[0]) for n in cited if 0 < n <= len(sources)]
     walked = [s["from"] for s in path if s["kind"] in ("text", "change")]
     show = [r for r in dict.fromkeys([*filter(None, named), *([] if any(named) else walked)]) if not r.endswith("opening text")][:4]
