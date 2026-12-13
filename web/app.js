@@ -1,7 +1,7 @@
 const $ = (s, at = document) => at.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null)); return n; };
 const day = d => new Date(d + "T00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-const act = by => by.replace(/^The /, "");
+const noThe = by => by.replace(/^The /, "");
 const short = ref => { const [act, ...rest] = ref.split(", "); return [rest.join(", ").replace(/^s/, "S"), act]; };
 const dated = s => s.replace(/\b(\d{4}-\d\d-\d\d)\b/g, (m, d) => isNaN(Date.parse(d)) ? m : day(d));
 const today = new Date().toISOString().slice(0, 10);
@@ -47,7 +47,7 @@ function draw(p) {
     row.wordings.forEach((w, i) => {
       const left = x(w.from), right = w.until ? x(w.until) : 100, wide = right - left;
       const by = w.made_by.at(-1), gone = dead(w);
-      const label = gone ? "Repealed" + (by ? ` by the ${act(by.by)}` : "") : early(w, w === on ? date : w.from) ? `Not in force until ${day(w.starts)}` : w === on ? (p.change ? `New wording${by ? `, made by the ${act(by.by)}` : ""}` : p.date ? "In force that day" : "In force now") : by ? `Changed by the ${act(by.by)}` : `Wording from ${day(w.from)}`;
+      const label = gone ? "Repealed" + (by ? ` by the ${noThe(by.by)}` : "") : early(w, w === on ? date : w.from) ? `Not in force until ${day(w.starts)}` : w === on ? (p.change ? `New wording${by ? `, made by the ${noThe(by.by)}` : ""}` : p.date ? "In force that day" : "In force now") : by ? `Changed by the ${noThe(by.by)}` : `Wording from ${day(w.from)}`;
       const b = el("button", { className: "bar" + (w === on ? " on" : "") + (gone || early(w, w === on ? date : w.from) ? " dead" : "") + (wide / 100 * box.clientWidth < 92 ? " slim" : ""), title: `${name}, wording from ${day(w.from)}${w.until ? " until " + day(w.until) : ""}. ${label}` }, el("span", {}, label));
       b.style.left = left + "%"; b.style.width = `calc(${wide}% - ${w.until ? 4 : 0}px)`;
       if (w === on) { const m = el("i"); m.style.left = `calc(${100 * (x(date) - left) / wide}% - 2px)`; b.append(m); }
@@ -141,9 +141,9 @@ function since(p) {
   const late = p.rows.find(r => r.late), steps = p.rows.find(r => r.stepping);
   if (p.date > today) return box("warn", `${day(p.date)} has not come yet`, `This is the latest wording held here, up to the version dated ${day(row.versions.at(-1))}. Check again nearer the date.`);
   if (early(on, when(p))) return box("warn", `${name} was printed but not yet law on this date`, `It came into force on ${day(on.starts)}.`);
-  if (steps) return box("warn", `${short(steps.ref)[0]} was being changed in steps on this date`, `The ${act(steps.stepping.by)} changed it from ${day(steps.stepping.date)}. The first wording held here with every change in it applies from ${day(steps.stepping.whole_from)}.`);
-  if (late) return box("", `${short(late.ref)[0]} is dated from the Act's own note`, `The ${act(late.late.by)} changed it on ${day(late.late.date)}. The first version held here that prints the new words is dated ${day(late.late.shown_from)}.`);
-  if (next) return box("", `Changed since: ${name.replace(/^S/, "s")} has new wording from ${day(next.from)}`, next.made_by.length ? `Made by the ${act(next.made_by.at(-1).by)}` : "See it in the timeline");
+  if (steps) return box("warn", `${short(steps.ref)[0]} was being changed in steps on this date`, `The ${noThe(steps.stepping.by)} changed it from ${day(steps.stepping.date)}. The first wording held here with every change in it applies from ${day(steps.stepping.whole_from)}.`);
+  if (late) return box("", `${short(late.ref)[0]} is dated from the Act's own note`, `The ${noThe(late.late.by)} changed it on ${day(late.late.date)}. The first version held here that prints the new words is dated ${day(late.late.shown_from)}.`);
+  if (next) return box("", `Changed since: ${name.replace(/^S/, "s")} has new wording from ${day(next.from)}`, next.made_by.length ? `Made by the ${noThe(next.made_by.at(-1).by)}` : "See it in the timeline");
   return box("same", `${name} still reads this way`, `No later wording up to the version dated ${day(row.versions.at(-1))}`);
 }
 
