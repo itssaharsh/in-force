@@ -98,7 +98,7 @@ An independent review of the code arrived at about 22:35 IST on 13 December, whi
 
 ## A second test, of what the relations add
 
-Registered at 23:55 IST on 13 December, **after** the scores on the public benchmark were known and before any question below was written.
+Registered at 23:47 IST on 13 December, **after** the scores on the public benchmark were known and before any question below was written.
 
 **Why.** On the public benchmark the graph beats Strong RAG by 19.9 points and does not beat the same search with a date filter (85.4% against 87.6% as frozen and 85.7% repaired). Its questions name the Part they are about in 518 of 547 cases, so a filter by Part and date does most of the work. They do not show whether walking relations is worth having. This test asks that.
 
