@@ -25,7 +25,6 @@ from .build import connect
 from .query import late
 from .read_all import CORPUS
 
-EXAMPLES = Path(__file__).with_name("examples.json")
 DAILY_USD, PER_HOUR, LONGEST = 1.00, 10, 400
 asked: dict[str, deque] = defaultdict(deque)
 
@@ -56,7 +55,10 @@ async def picture(library: Library, reply: str, sources: list[str], path: list[d
     walked = [s["from"] for s in path if s["kind"] in ("text", "change")]
     show = [r for r in dict.fromkeys([*filter(None, named), *([] if any(named) else walked)]) if not r.endswith("opening text")][:4]
     rows = await asyncio.gather(*(library.graph.life(r) for r in show))
-    return {"date": date, "rows": [{**r, "late": late(r["wordings"], date)} for r in rows]}
+    changed = [s["date"] for s in path if s["kind"] == "change" and show and s["from"] == show[0]]
+    change = not date and bool(changed)
+    date = date or max(changed, default=None)
+    return {"date": date, "change": change, "rows": [{**r, "late": late(r["wordings"], date)} for r in rows]}
 
 
 async def answer(library: Library, client: Client, question: str, method: str = "graph") -> dict:
@@ -66,7 +68,7 @@ async def answer(library: Library, client: Client, question: str, method: str = 
     sources, path, _ = await library.sources(method, question, plan)
     found = time.perf_counter() - start
     reply = await asyncio.to_thread(lambda: client.ask(**prompt(question, sources)))
-    drawn = await picture(library, reply["text"], sources, path, plan.date or plan.end or plan.start) if plan else None
+    drawn = await picture(library, reply["text"], sources, path, plan.date) if plan else None
     return {"question": question, "answer": reply["text"], "sources": sources, "path": path, "picture": drawn, "usd": reply["usd"] + (planned["usd"] if planned else 0),
             "seconds": round(time.perf_counter() - start, 2), "seconds_to_find": round(found, 2)}
 
@@ -90,10 +92,6 @@ async def ask(request: Request) -> JSONResponse:
         return JSONResponse({"error": "Today's question budget is used up. The examples still work."}, 429)
 
 
-async def examples(request: Request) -> JSONResponse:
-    return JSONResponse(json.loads(EXAMPLES.read_text(encoding="utf-8")))
-
-
 async def health(request: Request) -> JSONResponse:
     return JSONResponse({"ok": True})
 
@@ -105,4 +103,4 @@ async def lifespan(app: Starlette):
         yield
 
 
-app = Starlette(routes=[Route("/api/ask", ask, methods=["POST"]), Route("/api/examples", examples), Route("/api/health", health)], lifespan=lifespan)
+app = Starlette(routes=[Route("/api/ask", ask, methods=["POST"]), Route("/api/health", health)], lifespan=lifespan)

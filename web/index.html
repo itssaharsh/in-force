@@ -24,7 +24,7 @@
     <h1>What did the law say that day?</h1>
     <form id="ask" novalidate>
       <label class="hidden" for="q">Your question about a UK Act, with the date that matters</label>
-      <input id="q" name="q" maxlength="400" autocomplete="off" aria-describedby="note">
+      <textarea id="q" name="q" rows="1" maxlength="400" autocomplete="off" aria-describedby="note"></textarea>
       <button id="go">Look it up</button>
     </form>
     <div class="try"><span>Try these</span><div id="examples" role="group" aria-label="Example questions"></div></div>
@@ -36,6 +36,7 @@
       <div id="calendar" aria-hidden="true"><b></b><strong></strong><i></i></div>
       <div id="picture"></div>
       <ol id="path" aria-label="The path through the graph"></ol>
+      <div class="read" id="read" hidden><article id="then"></article><article id="now"></article></div>
     </div>
     <div class="answer">
       <div class="toggle" role="group" aria-label="Compare methods" hidden>
@@ -45,12 +46,7 @@
     </div>
   </section>
 
-  <section class="read" id="read" hidden>
-    <h2>Then and now</h2>
-    <div class="two"><article id="then"></article><article id="now"></article></div>
-  </section>
-
-  <section class="sources" id="sources" hidden><h2>Sources</h2><div></div></section>
+  <section class="sources" id="sources" hidden><h2>Sources</h2><div></div><details id="rest" hidden><summary></summary><div></div></details></section>
 
   <section class="results" id="results"><h2>Tested on 547 questions we did not write</h2><div id="table"></div></section>
 

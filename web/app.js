@@ -2,12 +2,22 @@ const $ = (s, at = document) => at.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null)); return n; };
 const day = d => new Date(d + "T00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const short = ref => { const [act, ...rest] = ref.split(", "); return [rest.join(", ").replace(/^s/, "S"), act]; };
+const dated = s => s.replace(/\b(\d{4}-\d\d-\d\d)\b/g, (m, d) => isNaN(Date.parse(d)) ? m : day(d));
 const today = new Date().toISOString().slice(0, 10);
 let shown = null, examples = [], mode = "graph";
 
 /* ---------- the timeline, drawn from what the graph returned ---------- */
 
 const inForce = (row, date) => row.wordings.find(w => w.from <= (date || today) && (!w.until || (date || today) < w.until));
+const when = p => p.date && p.date < today ? p.date : today;
+/* A question that names only a month or a year is read at its last day, and the calendar says so. */
+function asked(question, date) {
+  const [Y, M, D] = date.split("-"), d = new Date(date + "T00:00Z"), month = d.toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
+  const last = new Date(Date.parse(date) + 864e5).getUTCDate() === 1 && date !== today;
+  if (last && M === "12" && !/\bdec|\b31\b|-12-/i.test(question)) return { top: "Year", big: Y, low: "at its end", label: `End of ${Y}`, wide: true };
+  if (last && !new RegExp(`\\b${D}(st|nd|rd|th)?\\b`).test(question)) return { top: month, big: Y, low: "at month end", label: `${month} ${Y}`, wide: true };
+  return { top: month, big: String(+D), low: Y, label: date === today ? "Today" : day(date) };
+}
 const dead = w => !/[a-z]{2}/i.test(w.text.split("\n").filter(l => !/^\[F|^(Textual|Commence|Modif|Extent)/.test(l)).join(" ").replace(/\[\w+\]/g, ""));
 
 function draw(p) {
@@ -15,13 +25,13 @@ function draw(p) {
   box.replaceChildren(); $("#path").replaceChildren();
   cal.classList.toggle("none", !p?.rows.length);
   if (!p?.rows.length) return;
-  const date = p.date && p.date < today ? p.date : today;
+  const date = when(p);
   const first = [date, ...p.rows.flatMap(r => r.wordings.map(w => w.from))].sort()[0];
   const t = d => Date.parse(d), a = t(first) - 2e10, z = t(today) + 6e9;
   const x = d => Math.max(0, Math.min(100, 100 * (t(d) - a) / (z - a)));
-  const [y0, y1] = [new Date(a).getUTCFullYear() + 1, new Date(z).getUTCFullYear()], step = Math.max(1, Math.ceil((y1 - y0) / 6));
+  const [y0, y1] = [new Date(a).getUTCFullYear() + 1, new Date(z).getUTCFullYear()], step = Math.max(1, Math.ceil((y1 - y0) / (innerWidth < 640 ? 4 : 6)));
   const axis = el("div", { className: "axis" });
-  for (let y = y0; y <= y1; y += step) { const s = el("span", {}, String(y)); s.style.left = x(`${y}-01-01`) + "%"; axis.append(s); }
+  for (let y = y0; y <= y1 && x(`${y}-01-01`) < 95; y += step) { const s = el("span", {}, String(y)); s.style.left = x(`${y}-01-01`) + "%"; axis.append(s); }
   const rows = el("div", { className: "rows" });
   const pin = el("div", { className: "pin" }); pin.style.left = x(date) + "%"; rows.append(pin);
   for (const row of p.rows) {
@@ -29,18 +39,18 @@ function draw(p) {
     row.wordings.forEach((w, i) => {
       const left = x(w.from), right = w.until ? x(w.until) : 100, wide = right - left;
       const by = w.made_by.at(-1), gone = dead(w);
-      const label = gone ? "Repealed" + (by ? ` by the ${by.by}` : "") : w === on ? (p.date ? `In force on ${day(p.date)}` : "In force now") : by ? `Changed by the ${by.by}` : `Wording from ${day(w.from)}`;
-      const b = el("button", { className: "bar" + (w === on ? " on" : "") + (gone ? " dead" : "") + (wide < 11 ? " slim" : ""), title: `${name}, wording from ${day(w.from)}${w.until ? " until " + day(w.until) : ""}. ${label}` }, el("span", {}, label));
+      const label = gone ? "Repealed" + (by ? ` by the ${by.by}` : "") : w === on ? (p.change ? `New wording${by ? `, made by the ${by.by}` : ""}` : p.date ? "In force that day" : "In force now") : by ? `Changed by the ${by.by}` : `Wording from ${day(w.from)}`;
+      const b = el("button", { className: "bar" + (w === on ? " on" : "") + (gone ? " dead" : "") + (wide / 100 * box.clientWidth < 92 ? " slim" : ""), title: `${name}, wording from ${day(w.from)}${w.until ? " until " + day(w.until) : ""}. ${label}` }, el("span", {}, label));
       b.style.left = left + "%"; b.style.width = `calc(${wide}% - ${w.until ? 4 : 0}px)`;
-      b.setAttribute("aria-label", b.title); b.onclick = () => read(row, w, date);
+      if (w === on) { const m = el("i"); m.style.left = `calc(${100 * (x(date) - left) / wide}% - 2px)`; b.append(m); }
+      b.setAttribute("aria-label", b.title); b.onclick = () => read(row, w);
       bars.append(b);
     });
     rows.append(el("div", { className: "row" }, el("h3", {}, el("b", {}, name), ` ${row.wordings.at(-1).title}`, p.rows.some(r => short(r.ref)[1] !== act) ? ` (${act})` : ""), bars));
   }
   box.append(axis, rows);
-  const [Y, M, D] = date.split("-");
-  $("b", cal).textContent = new Date(date + "T00:00Z").toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
-  $("strong", cal).textContent = +D; $("i", cal).textContent = Y;
+  const on = asked(shown.question, date);
+  $("b", cal).textContent = on.top; $("strong", cal).textContent = on.big; $("i", cal).textContent = on.low; cal.classList.toggle("wide", !!on.wide);
   cal.style.setProperty("--x", Math.max(innerWidth < 640 ? 15 : 10, Math.min(90, x(date))));
   cal.classList.remove("turn"); void cal.offsetWidth; cal.classList.add("turn");
 }
@@ -50,9 +60,16 @@ function chain(data) {
   list.replaceChildren();
   const versions = data.path.filter(s => s.kind === "version").map(s => s.date).sort();
   if (p?.rows.length) {
-    const row = p.rows[0], on = inForce(row, p.date), next = on && row.wordings[row.wordings.indexOf(on) + 1];
-    add("", p.date ? day(p.date) : "Today", "asked");
-    if (on) add("falls in", `${short(row.ref)[0]}, wording from ${day(on.from)}`, "hit");
+    const row = p.rows[0], on = inForce(row, when(p)), next = on && row.wordings[row.wordings.indexOf(on) + 1];
+    const old = p.change && on && row.wordings[row.wordings.indexOf(on) - 1];
+    if (old) {
+      add("", `${short(row.ref)[0]}, wording from ${day(old.from)}`);
+      for (const m of on.made_by.slice(0, 2)) add("changed by", m.by);
+      add("on", day(on.from), "asked"); add("replaced by", `Wording from ${day(on.from)}`, "hit");
+    } else {
+      add("", asked(data.question, when(p)).label, "asked");
+      if (on) add("falls in", `${short(row.ref)[0]}, wording from ${day(on.from)}`, "hit");
+    }
     if (next) {
       for (const m of next.made_by.slice(0, 2)) add("changed by", `${m.by}${m.date ? ", " + day(m.date) : ""}`);
       add("replaced by", dead(next) ? `Repealed, ${day(next.from)}` : `Wording from ${day(next.from)}`);
@@ -77,7 +94,7 @@ function prose(text) {
 }
 
 function since(p) {
-  const row = p?.rows[0], on = row && inForce(row, p.date);
+  const row = p?.rows[0], on = row && inForce(row, when(p));
   if (!on) return null;
   const at = row.wordings.indexOf(on), next = row.wordings[at + 1], name = short(row.ref)[0];
   const box = (cls, head, small) => el("div", { className: "since " + cls }, el("i"), el("div", {}, head, el("small", {}, small)));
@@ -90,36 +107,64 @@ function since(p) {
 function show(data) {
   shown = data;
   const d = mode === "strong" && data.strong ? data.strong : data, box = $("#answer");
-  const text = d.answer.trim(), cut = text.match(/^(.{12,150}?[.!?:])(?=\s|$|\s*\[)\s*((?:\[\d[\d, ]*\]\s*)*)/);
+  const text = dated(d.answer.trim().replace(/^\**(?:short )?answer:?\**:?\s*/i, "")), cut = text.match(/^(.{12,150}?[.!?:])(?=\s|$|\s*\[)\s*((?:\[\d[\d, ]*\]\s*)*)/);
   const head = cut ? cut[1] : "", rest = cut ? cut[2] + text.slice(cut[0].length) : text;
+  const s = mode === "graph" && since(data.picture);
   box.innerHTML = (head ? `<h2>${inline(head).replace(/<\/?strong>/g, "").replace(/:$/, "")}</h2>` : "") + `<div class="body">${prose(rest)}</div>`;
-  const body = $(".body", box);
-  if (body.scrollHeight > 230) { body.classList.add("more"); const b = el("button", { className: "open" }, "Read the whole answer"); b.onclick = () => { body.classList.remove("more"); b.remove(); }; box.append(b); }
-  if (mode === "graph") { const s = since(data.picture); if (s) box.append(s); }
+  const body = $(".body", box); if (s) body.before(s);
+  body.classList.add("more");
+  if (body.scrollHeight < body.clientHeight + 60) body.classList.remove("more");
+  else { const b = el("button", { className: "open" }, "Read the whole answer"); b.onclick = () => { body.classList.remove("more"); b.remove(); }; box.append(b); }
   box.append(el("p", { className: "took" }, `${d.sources.length} sources read in ${d.seconds.toFixed(1)} seconds, for $${d.usd.toFixed(4)}`));
   $(".toggle").hidden = !data.strong;
   document.querySelectorAll(".toggle button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === mode));
   if (mode === "graph") { draw(data.picture); chain(data); } else { draw(null); $("#path").replaceChildren(el("li", {}, el("b", {}, "Search returns passages. There are no dates to walk."))); }
   $("#sources").hidden = false;
-  $("#sources div").replaceChildren(...d.sources.map(s => {
+  const cited = new Set([...d.answer.matchAll(/\[(\d+(?:,\s*\d+)*)\]/g)].flatMap(m => m[1].split(",").map(Number)));
+  const cards = d.sources.map(s => {
     const [, n, name, rest] = s.match(/^\[(\d+)\] (.*)\n?([\s\S]*)$/), [when, ...law] = rest.split("\n");
-    return el("details", { id: "s" + n }, el("summary", {}, `${n}. ${name}`, el("small", {}, when)), el("div", { className: "law" }, law.join("\n")));
-  }));
-  const row = data.picture?.rows[0], on = row && inForce(row, data.picture.date);
-  if (on && mode === "graph") read(row, on, data.picture.date, false); else $("#read").hidden = true;
+    return el("details", { id: "s" + n }, el("summary", {}, `${n}. ${name}`, el("small", {}, dated(when))), el("div", { className: "law" }, dated(law.join("\n"))));
+  }), [first, others] = [true, false].map(want => cards.filter((c, i) => cited.has(i + 1) === want));
+  $("#sources div").replaceChildren(...first);
+  $("#rest").hidden = !others.length; $("#rest summary").textContent = `${others.length} more passages the model was given`; $("#rest div").replaceChildren(...others);
+  const row = data.picture?.rows[0], on = row && inForce(row, when(data.picture));
+  if (on && mode === "graph") read(row, on, false); else $("#read").hidden = true;
 }
 
 /* ---------- then and now ---------- */
 
-function read(row, w, date, jump = true) {
-  const at = row.wordings.indexOf(w), other = at + 1 < row.wordings.length ? row.wordings.at(-1) : row.wordings[at - 1];
-  $("#read").hidden = !other; if (!other) return;
-  const [a, b] = other.from < w.from ? [other, w] : [w, other], name = short(row.ref)[0];
-  const lines = v => v.text.split("\n"), fill = (box, v, against) => box.replaceChildren(el("h3", {}, name), el("p", { className: "when" }, v.until ? `From ${day(v.from)} until ${day(v.until)}` : `From ${day(v.from)}`),
-    el("div", { className: "law" }, ...lines(v).flatMap(l => [against.has(l) ? l : el("mark", {}, l), "\n"])));
-  fill($("#then"), a, new Set(lines(b))); fill($("#now"), b, new Set(lines(a)));
-  document.querySelectorAll(".bar").forEach(x => x.setAttribute("aria-pressed", "false"));
-  if (jump) $("#read").scrollIntoView({ block: "center" });
+const law = t => t.split("\n").slice(0, (n => n < 0 ? undefined : n)(t.split("\n").findIndex(l => /^(Textual Amendments|Commencement Information|Modifications etc|Extent Information)/.test(l)))).join("\n")
+  .replace(/\[(?:\[?[A-Z]\d+\]\s?)+|\[[A-Z]\d+\]\s?/g, "").replace(/\](?=[\s,.;)—]|$)/gm, "").replace(/(?:\. ?){6,}/g, "(taken out)")
+  .replace(/ (?:U\.K\.|E\+W(?:\+S)?(?:\+N\.I\.)?)$/gm, "").replace(/^((?:\d+[A-Z]*)?\(\w+\))(?=\S)/gm, "$1 ");
+
+function compare(a, b) {          /* the words only one side has, by longest common subsequence */
+  const [x, y] = [a, b].map(t => t.match(/\s+|[^\s]+/g) || []);
+  if (x.length * y.length > 4e6) return [x, y].map(t => t.map(w => [w, false]));
+  const w = y.length + 1, n = new Uint16Array((x.length + 1) * w);
+  for (let i = x.length - 1; i >= 0; i--) for (let j = y.length - 1; j >= 0; j--) n[i * w + j] = x[i] === y[j] ? n[(i + 1) * w + j + 1] + 1 : Math.max(n[(i + 1) * w + j], n[i * w + j + 1]);
+  const out = [[], []]; let i = 0, j = 0;
+  while (i < x.length || j < y.length) {
+    if (i < x.length && j < y.length && x[i] === y[j]) { out[0].push([x[i++], false]); out[1].push([y[j++], false]); }
+    else if (j >= y.length || (i < x.length && n[(i + 1) * w + j] >= n[i * w + j + 1])) out[0].push([x[i], !!x[i++].trim()]);
+    else out[1].push([y[j], !!y[j++].trim()]);
+  }
+  return out;
+}
+function marked(words) {
+  const out = []; let open = null;
+  words.forEach(([w, changed], k) => {
+    if (changed || (open && !w.includes("\n") && !w.trim() && words[k + 1]?.[1])) { if (!open) out.push(open = el("mark")); open.append(w); } else { open = null; out.push(w); }
+  });
+  return out;
+}
+
+function read(row, w, jump = true) {
+  const at = row.wordings.indexOf(w), a = at ? (jump || at + 1 === row.wordings.length ? row.wordings[at - 1] : w) : w, b = row.wordings[row.wordings.indexOf(a) + 1], name = short(row.ref)[0];
+  const words = b ? compare(law(a.text), law(b.text)) : [[[law(a.text), false]], []];
+  const fill = (box, v, t) => { box.hidden = !v; if (v) box.replaceChildren(el("h3", {}, v.until ? `${day(v.from)} to ${day(v.until)}` : `From ${day(v.from)}`), el("p", {}, name), el("div", { className: "law", tabIndex: 0 }, ...marked(t))); };
+  fill($("#then"), a, words[0]); fill($("#now"), b, words[1]);
+  $("#read").hidden = false; $("#read").classList.toggle("one", !b);
+  if (jump) $("#read").scrollIntoView({ block: "nearest" });
 }
 
 /* ---------- asking ---------- */
@@ -142,12 +187,14 @@ async function ask(question) {
 }
 const mark = q => document.querySelectorAll("#examples button").forEach(b => b.setAttribute("aria-pressed", b.dataset.q === q));
 
+const grow = () => { const q = $("#q"); q.style.height = "auto"; q.style.height = q.scrollHeight + "px"; };
+$("#q").oninput = grow; $("#q").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#ask").requestSubmit(); } };
 $("#ask").onsubmit = e => { e.preventDefault(); if ($("#go").getAttribute("aria-disabled") !== "true") ask($("#q").value.trim().replace(/\s+/g, " ")); };
 document.querySelectorAll(".toggle button").forEach(b => b.onclick = () => { mode = b.dataset.mode; show(shown); });
 addEventListener("hashchange", () => { const d = document.getElementById(location.hash.slice(1)); if (d?.tagName === "DETAILS") d.open = true; });
 
 examples = await (await fetch("/data/examples.json")).json();
-$("#examples").append(...examples.map(e => { const b = el("button", { type: "button" }, e.label); b.dataset.q = e.question; b.onclick = () => { $("#q").value = e.question; ask(e.question); }; return b; }));
+$("#examples").append(...examples.map(e => { const b = el("button", { type: "button" }, e.label); b.dataset.q = e.question; b.onclick = () => { $("#q").value = e.question; grow(); ask(e.question); }; return b; }));
 const wanted = new URLSearchParams(location.search).get("q") || examples[0].question;
-$("#q").value = wanted;
-if (examples.some(e => e.question === wanted)) ask(wanted); else { show(examples[0]); mark(""); }
+$("#q").value = wanted; grow(); document.fonts.ready.then(grow);
+if (examples.some(e => e.question === wanted)) ask(wanted); else { show(examples[0]); mark(""); note("Press Look it up to ask this. Below is an example.", true); }
