@@ -51,3 +51,5 @@ PROJECT_MEMORY.md
 TASKS.md
 bench/data/
 bench/cache/
+/prod-ui/
+/video/

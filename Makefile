@@ -1,6 +1,7 @@
 PY := .venv/bin/python
 METHODS := naive strong dated noedges graph
-TOKEN = $(shell cat $(HOME)/hydra/secret/client-token 2>/dev/null)
+# Read when each line runs, because `make graph` creates it.
+TOKEN = $$(cat $(HOME)/hydra/secret/client-token)
 
 .PHONY: data eval test graph eval-live
 
