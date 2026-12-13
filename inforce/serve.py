@@ -19,6 +19,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
+from bench.harness.index import context
 from bench.harness.llm import Client, OverBudget
 from bench.harness.methods import Library, prompt
 
@@ -59,8 +60,8 @@ def today() -> Client:
 
 
 def first(new: list[str], sources: list[str]) -> list[str]:
-    """Puts sources ahead of numbered ones and counts again from 1."""
-    return [f"[{i}] {s}" for i, s in enumerate([*new, *(s.split("] ", 1)[1] for s in sources)], 1)]
+    """Puts sources ahead of numbered ones and counts again from 1, under the limit every method had in the benchmark."""
+    return context([*new, *(s.split("] ", 1)[1] for s in sources)])
 
 
 async def picture(library: Library, reply: str, sources: list[str], path: list[dict], date: str | None) -> dict:

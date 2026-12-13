@@ -14,8 +14,8 @@ list has no limit, so a long list was out of their reach however well they ranke
 at least 400 passages and is credited with its first N provisions, where N is the number on the right list. No real
 search could know N. This rule was also committed before it was run, and both rows are reported whatever they show.
 
-`python -m bench.whole` asks and `python -m bench.whole room` ranks (both need the graph's server); `score()` recomputes
-the result from the recorded lists.
+`python -m bench.whole` asks (needs the graph) and `python -m bench.whole room` ranks; `score()` recomputes the result from
+the recorded lists.
 """
 import asyncio
 import json
@@ -83,24 +83,22 @@ async def ask() -> None:
                 print(act, {k: len(v) for k, v in row.items() if k != "act"}, flush=True)
 
 
-async def room() -> None:
+def room() -> None:
     from bench.harness.llm import Client
     from bench.harness.methods import Library, allowed
-    from inforce.build import connect
-    async with connect() as graph:
-        library = Library(CORPUS, graph, Client("plan-whole"), naive=False)
-        refs, index = {name: ref for ref, name in library.corpus.name_of.items()}, library.distinct
-        with ROOM.open("w", encoding="utf-8") as file:
-            for act, right in printed(library.corpus).items():
-                question, row = QUESTION.format(act=act), {"act": act}
-                plan = library.planner.plan(question)[0]
-                for method in ("strong", "period"):
-                    mask = None if method == "strong" else allowed(index, library.corpus, plan, whole=True)
-                    ranked = index.hybrid(question, pool=max(400, 8 * len(right)), allowed=mask)
-                    row[method] = list(dict.fromkeys(refs[index.chunks[i].name] for i in ranked if index.chunks[i].name in refs))[:len(right)]
-                file.write(json.dumps(row, ensure_ascii=False) + "\n")
-                file.flush()
-                print(act, len(right), flush=True)
+    library = Library(CORPUS, client=Client("plan-whole"), naive=False)
+    refs, index = {name: ref for ref, name in library.corpus.name_of.items()}, library.distinct
+    with ROOM.open("w", encoding="utf-8") as file:
+        for act, right in printed(library.corpus).items():
+            question, row = QUESTION.format(act=act), {"act": act}
+            plan = library.planner.plan(question)[0]
+            for method in ("strong", "period"):
+                mask = None if method == "strong" else allowed(index, library.corpus, plan, whole=True)
+                ranked = index.hybrid(question, pool=max(400, 8 * len(right)), allowed=mask)
+                row[method] = list(dict.fromkeys(refs[index.chunks[i].name] for i in ranked if index.chunks[i].name in refs))[:len(right)]
+            file.write(json.dumps(row, ensure_ascii=False) + "\n")
+            file.flush()
+            print(act, len(right), flush=True)
 
 
 def score() -> dict:
@@ -122,4 +120,4 @@ def score() -> dict:
 
 
 if __name__ == "__main__":
-    asyncio.run(room() if sys.argv[1:] == ["room"] else ask())
+    room() if sys.argv[1:] == ["room"] else asyncio.run(ask())

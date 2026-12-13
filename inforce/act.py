@@ -12,7 +12,7 @@ from bench.harness.corpus import order
 from .plan import Plan
 from .query import GraphSearch, difference
 
-TEXTS, SIZE = 24, 1200      # shortcut: the model reads the text of the first 24 changes and the list names all; pick them by the question if that falls short
+LIST, SIZE = 12_000, 1200   # shortcut: the list takes at most half of the shared source limit and names every change; the texts that fit come after it, in order. Pick them by the question if that falls short
 
 
 def plain(name: str) -> str:
@@ -31,7 +31,7 @@ def amending(question: str, known, held) -> str | None:
     """The amending Act a question names. An Act whose text we hold is the one being asked about, so it does not count."""
     text = re.sub(r"\bFA (\d{4})\b", r"Finance Act \1", question.replace("’", "'"))
     for name in sorted({*known, *held}, key=len, reverse=True):
-        found = re.search(rf"(?<!\w){re.escape(name)}(?!\w)", text, re.I)
+        found = re.search(rf"(?<!\w){re.escape(name)}(?!\w)(?!(?: \([^)]*\))+ (?:Order|Regulations|Rules)\b)", text, re.I)
         if found and name not in held:
             return name
         text = text[:found.start()] + "|" + text[found.end():] if found else text
@@ -76,6 +76,7 @@ def blocks(act: str, rows: list[dict]) -> list[str]:
         return f"{r['name']}: {r['wordings'][-1]['title']}" if r["wordings"] else r["name"]
 
     listed = [f"- {line(r)}. " + "; ".join((f"From {n['date']}: " if n["date"] else "") + (n["detail"] or "amended") for n in r["notes"]) for r in rows]
+    listed = [x[:LIST // len(rows)] for x in listed]
     out = []
     for r in rows:
         if r["held"] and r["wordings"]:
@@ -83,4 +84,4 @@ def blocks(act: str, rows: list[dict]) -> list[str]:
             before, after = difference(old, new, SIZE)
             what = "; ".join((f"from {n['date']}: " if n["date"] else "") + (n["detail"] or "amended") for n in r["notes"])
             out.append("\n".join([line(r), f"Changed by the {act}, {what}", "The texts are from the versions before and after. Any other difference between them was made by another Act", *([f"Before:\n{before}"] if before else []), *([f"After:\n{after}"] if after else [])]))
-    return ["\n".join([f"Every provision changed by the {act}", f"{len(rows)} in the Parts held here, from the note each one prints", *listed]), *out[:TEXTS]]
+    return ["\n".join([f"Every provision changed by the {act}", f"{len(rows)} in the Parts held here, from the note each one prints", *listed]), *out]
