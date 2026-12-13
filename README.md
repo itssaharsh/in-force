@@ -15,7 +15,9 @@
 | **Graph** | 85.4% | 82.4 to 88.3 |  | $1.82 | 6.7 s | 13.2 s |
 <!-- /results -->
 
-<!-- rival -->The best method without the graph is Strong RAG + date filter, at 87.6%. Against it the graph's difference is -2.2 points (95% interval -5.1 to +0.9).<!-- /rival --> So on this benchmark the gain over Strong RAG comes from knowing which Part and which date a question is about. Walking the graph's relations adds nothing that shows in the score: its questions name the Part in <!-- named --><!-- /named --> cases, and that is all a filter needs.
+<!-- rival -->The best method without the graph is Strong RAG + date filter, at 87.6%. Against it the graph's difference is -2.2 points (95% interval -5.1 to +0.9).<!-- /rival --> So on this benchmark the gain comes from knowing which Part and which date a question is about, and the graph's links add nothing that shows. Its questions name the Part in <!-- named -->518 of 547<!-- /named --> cases, which is all a filter needs.
+
+**Where the graph is ahead:** questions such as what one Act changed in another, or how a section has read over time. On [a second test](#a-second-test-which-we-wrote) of such questions, which we wrote ourselves and sealed before any method ran, <!-- linked -->the graph gets 85.6% of 118 questions and the better date filter 76.3%, a difference of +9.3 points (95% interval +2.5 to +16.1)<!-- /linked -->.
 
 ```
 make eval
@@ -28,9 +30,9 @@ recomputes every number on this page from the recorded runs, with no key and no 
 ## One answer, with its path
 
 <!-- example -->
-> **On 5 April 2026, could a company with gross assets of £50 million grant EMI options under Schedule 5 to ITEPA 2003?**
+> **Could a company with £50 million of gross assets grant EMI options under Schedule 5 to ITEPA 2003 on 5 April 2026?**
 >
-> No. On 5 April 2026, a company with gross assets of £50 million could not grant EMI options that are qualifying options under Schedule 5 to ITEPA 2003.
+> No. On 5 April 2026, a company with £50 million of gross assets would not meet the gross assets requirement, so it could not grant EMI options under Schedule 5 ITEPA 2003.
 
 ```
 Income Tax (Earnings and Pensions) Act 2003, Schedule 5 paragraph 12
@@ -79,7 +81,9 @@ Every type in the benchmark. The last column gives the 95% interval for the grap
 | Content Retrieval Complex | 86 | 72% | 73% | 76% | 77% | 72% | 74% | +1.2 (-9.3 to +11.6) |
 <!-- /types -->
 
-**Where it loses.** On plain content questions the graph gets 72 of 93, against 79 for Strong RAG and 81 for the date filter. None of those questions gives a date. The graph then reads only the latest version, and so does the repaired filter, which gets 73. The methods that search every version do better, which suggests that some reference answers rest on an older text.
+**Where it loses.** On plain content questions <!-- loses -->the graph gets 72 of 93, against 79 for Strong RAG, 81 for the date filter and 73 for the repaired one<!-- /loses -->. None of those questions gives a date. The graph and the repaired filter then read only the latest version. The methods that search every version do better, which suggests that some reference answers rest on an older text.
+
+**Where it has an easy win.** Questions that ask for a list of versions favour any system that stores versions. <!-- unlisted -->Without them, on 452 questions, the graph gets 82.3%, Strong RAG 70.1% and Strong RAG + date filter 85.2%.<!-- /unlisted -->
 
 **Checks that need no model.** Where the reference answer contains dates, code compares them directly. Where it says there is no answer, code looks for that too.
 
@@ -97,6 +101,32 @@ Every type in the benchmark. The last column gives the 95% interval for the grap
 <!-- judge -->A second judge, Claude Opus 5.5, marked 300 of the answers again, drawn at random, and gave the same verdict on 290 (97%). In that sample the first judge passed 38 of 58 Strong RAG answers and 40 of 48 graph answers; the second passed 41 and 41.<!-- /judge -->
 
 <!-- build -->Reading the library into the graph took $1.44 of model calls, once, for 3,749 distinct texts. Loading them into HydraDB as 3,925 dated wordings took 9 minutes.<!-- /build -->
+
+## A second test, which we wrote
+
+Nearly every question in the public benchmark names its Part, so it cannot show what links are for. Advisers also ask what one Act changed in another, or how a section has read over the years. So we wrote a second test of 118 questions in six kinds.
+
+Its authors saw only the Acts' text. Every answer rests on word-for-word quotes, and other agents checked it against the Acts. Questions and answers were [committed](bench/second/) before any method saw them. Each method then ran once, unchanged.
+
+<!-- own -->
+| Kind | Questions | Naive RAG | Strong RAG | Strong RAG + date filter | Strong RAG + date filter, repaired | Graph, relations removed | **Graph** |
+|---|---|---|---|---|---|---|---|
+| current | 20 | 90% | 100% | 100% | 100% | 90% | 95% |
+| dated_subject | 20 | 55% | 65% | 70% | 70% | 75% | 85% |
+| which_act | 20 | 80% | 85% | 70% | 70% | 70% | 75% |
+| by_act | 18 | 11% | 39% | 61% | 61% | 33% | 89% |
+| history | 20 | 55% | 60% | 70% | 75% | 10% | 80% |
+| linked | 20 | 75% | 85% | 80% | 80% | 60% | 90% |
+| **All** | 118 | 61.9% | 72.9% | 75.4% | 76.3% | 56.8% | 85.6% |
+
+Against Strong RAG + date filter, repaired, question by question: +5 on by_act, +3 on dated_subject, +2 on linked, +1 on which_act, +1 on history, -1 on current.
+
+Graph minus the better date filter (Strong RAG + date filter, repaired): +9.3 points, 95% interval +2.5 to +16.1.
+<!-- /own -->
+
+We had said before the run that a gain would count only if its whole 95% interval was above zero. It is. The largest part comes from `by_act`, which asks what a named Act changed: the graph lists every section of the Part that changed and the Act that changed it, while search has to find each one. On `which_act` plain Strong RAG is ahead of the graph and of both date filters. The note that names the amending Act is printed in the text, so keyword search can find it.
+
+**Give this less weight than the first table.** We wrote the questions and chose the kinds, and three of them are like questions we had improved the graph on. The graph also gets more from the question parser than the date filter does, so its lead is not due to links alone. The [protocol](bench/PROTOCOL.md) has the rules, set before the run.
 
 ## The benchmark
 

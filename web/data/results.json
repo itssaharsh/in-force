@@ -319,5 +319,291 @@
     48
    ]
   }
+ },
+ "own": {
+  "set": "second",
+  "label": "second",
+  "questions": 118,
+  "methods": {
+   "naive": {
+    "accuracy": 0.6186440677966102,
+    "interval": [
+     0.5338983050847458,
+     0.7033898305084746
+    ],
+    "usd_per_1000": 1.3921313559322035,
+    "p50": 4.827,
+    "p95": 9.257,
+    "tokens_in": 9280.847457627118,
+    "abstains_when_none": [
+     0,
+     1
+    ],
+    "abstains_wrongly": [
+     12,
+     117
+    ],
+    "dates_given": [
+     39,
+     55
+    ],
+    "no_verdict": 0,
+    "judge_agrees_on_dates": [
+     40,
+     55
+    ],
+    "graph_minus": [
+     0.23728813559322035,
+     0.15254237288135594,
+     0.3220338983050847
+    ]
+   },
+   "strong": {
+    "accuracy": 0.7288135593220338,
+    "interval": [
+     0.6440677966101694,
+     0.8050847457627118
+    ],
+    "usd_per_1000": 1.39649406779661,
+    "p50": 7.556,
+    "p95": 12.184000000000001,
+    "tokens_in": 9020.322033898305,
+    "abstains_when_none": [
+     0,
+     1
+    ],
+    "abstains_wrongly": [
+     9,
+     117
+    ],
+    "dates_given": [
+     43,
+     55
+    ],
+    "no_verdict": 0,
+    "judge_agrees_on_dates": [
+     42,
+     55
+    ],
+    "graph_minus": [
+     0.1271186440677966,
+     0.05084745762711865,
+     0.2033898305084746
+    ]
+   },
+   "dated": {
+    "accuracy": 0.7542372881355932,
+    "interval": [
+     0.6779661016949152,
+     0.8305084745762712
+    ],
+    "usd_per_1000": 2.2319432203389833,
+    "p50": 10.254999999999999,
+    "p95": 14.908000000000001,
+    "tokens_in": 8449.652542372882,
+    "abstains_when_none": [
+     0,
+     1
+    ],
+    "abstains_wrongly": [
+     6,
+     117
+    ],
+    "dates_given": [
+     43,
+     55
+    ],
+    "no_verdict": 0,
+    "judge_agrees_on_dates": [
+     42,
+     55
+    ],
+    "graph_minus": [
+     0.1016949152542373,
+     0.03389830508474576,
+     0.1694915254237288
+    ]
+   },
+   "period": {
+    "accuracy": 0.7627118644067796,
+    "interval": [
+     0.6864406779661016,
+     0.8389830508474576
+    ],
+    "usd_per_1000": 2.2417423728813564,
+    "p50": 10.124,
+    "p95": 14.684000000000001,
+    "tokens_in": 8534.21186440678,
+    "abstains_when_none": [
+     0,
+     1
+    ],
+    "abstains_wrongly": [
+     5,
+     117
+    ],
+    "dates_given": [
+     44,
+     55
+    ],
+    "no_verdict": 0,
+    "judge_agrees_on_dates": [
+     42,
+     55
+    ],
+    "graph_minus": [
+     0.09322033898305085,
+     0.025423728813559324,
+     0.16101694915254236
+    ]
+   },
+   "noedges": {
+    "accuracy": 0.5677966101694916,
+    "interval": [
+     0.4745762711864407,
+     0.6610169491525424
+    ],
+    "usd_per_1000": 1.7509101694915252,
+    "p50": 9.465,
+    "p95": 13.959,
+    "tokens_in": 4328.728813559322,
+    "abstains_when_none": [
+     0,
+     1
+    ],
+    "abstains_wrongly": [
+     11,
+     117
+    ],
+    "dates_given": [
+     31,
+     55
+    ],
+    "no_verdict": 0,
+    "judge_agrees_on_dates": [
+     40,
+     55
+    ],
+    "graph_minus": [
+     0.288135593220339,
+     0.19491525423728814,
+     0.3813559322033898
+    ]
+   },
+   "graph": {
+    "accuracy": 0.8559322033898306,
+    "interval": [
+     0.788135593220339,
+     0.9152542372881356
+    ],
+    "usd_per_1000": 2.1482550847457627,
+    "p50": 11.12,
+    "p95": 16.411,
+    "tokens_in": 7954.169491525424,
+    "abstains_when_none": [
+     0,
+     1
+    ],
+    "abstains_wrongly": [
+     8,
+     117
+    ],
+    "dates_given": [
+     46,
+     55
+    ],
+    "no_verdict": 0,
+    "judge_agrees_on_dates": [
+     48,
+     55
+    ]
+   }
+  },
+  "types": {
+   "current": {
+    "questions": 20,
+    "naive": 18,
+    "strong": 20,
+    "dated": 20,
+    "period": 20,
+    "noedges": 18,
+    "graph": 19,
+    "graph_minus_strong": [
+     -0.05,
+     -0.15,
+     0.0
+    ]
+   },
+   "dated_subject": {
+    "questions": 20,
+    "naive": 11,
+    "strong": 13,
+    "dated": 14,
+    "period": 14,
+    "noedges": 15,
+    "graph": 17,
+    "graph_minus_strong": [
+     0.2,
+     0.0,
+     0.4
+    ]
+   },
+   "which_act": {
+    "questions": 20,
+    "naive": 16,
+    "strong": 17,
+    "dated": 14,
+    "period": 14,
+    "noedges": 14,
+    "graph": 15,
+    "graph_minus_strong": [
+     -0.1,
+     -0.3,
+     0.1
+    ]
+   },
+   "by_act": {
+    "questions": 18,
+    "naive": 2,
+    "strong": 7,
+    "dated": 11,
+    "period": 11,
+    "noedges": 6,
+    "graph": 16,
+    "graph_minus_strong": [
+     0.5,
+     0.2777777777777778,
+     0.7222222222222222
+    ]
+   },
+   "history": {
+    "questions": 20,
+    "naive": 11,
+    "strong": 12,
+    "dated": 14,
+    "period": 15,
+    "noedges": 2,
+    "graph": 16,
+    "graph_minus_strong": [
+     0.2,
+     0.05,
+     0.4
+    ]
+   },
+   "linked": {
+    "questions": 20,
+    "naive": 15,
+    "strong": 17,
+    "dated": 16,
+    "period": 16,
+    "noedges": 12,
+    "graph": 18,
+    "graph_minus_strong": [
+     0.05,
+     0.0,
+     0.15
+    ]
+   }
+  }
  }
 }

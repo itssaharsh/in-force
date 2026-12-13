@@ -91,7 +91,17 @@ def own(t: dict) -> str:
     lines = ["| Kind | Questions | " + " | ".join(NAMES.values()) + " |", "|---|---" + "|---" * len(NAMES) + "|"]
     lines += [f"| {k} | {r['questions']} | " + " | ".join(f"{100 * r[m] / r['questions']:.0f}%" for m in NAMES) + " |" for k, r in t["types"].items()]
     lines.append(f"| **All** | {t['questions']} | " + " | ".join(f"{pct(t['methods'][m]['accuracy'])}%" for m in NAMES) + " |")
+    ahead = sorted(((r["graph"] - r[best], k) for k, r in t["types"].items()), reverse=True)
+    lines += ["", f"Against {NAMES[best]}, question by question: " + ", ".join(f"{n:+d} on {k}" for n, k in ahead) + "."]
     return "\n".join([*lines, "", f"Graph minus the better date filter ({NAMES[best]}): {pct(gap[0], '+')} points, 95% interval {pct(gap[1], '+')} to {pct(gap[2], '+')}."])
+
+
+def linked(t: dict) -> str:
+    """The second test in one sentence, for the first screen."""
+    graph, best = t["methods"]["graph"], max((t["methods"][m] for m in ("dated", "period")), key=lambda r: r["accuracy"])
+    gap = best["graph_minus"]
+    return (f"the graph gets {pct(graph['accuracy'])}% of {t['questions']} questions and the better date filter {pct(best['accuracy'])}%, "
+            f"a difference of {pct(gap[0], '+')} points (95% interval {pct(gap[1], '+')} to {pct(gap[2], '+')})")
 
 
 def example(e: dict) -> str:
@@ -118,8 +128,9 @@ if __name__ == "__main__":
     table = json.loads((ROOT / "bench" / "runs" / "test" / "table.json").read_text())
     parts = sections(table, build())
     parts["example"] = example(json.loads((ROOT / "web" / "data" / "examples.json").read_text(encoding="utf-8"))[0])
-    parts["own"] = own(json.loads((ROOT / "bench" / "runs" / "second" / "table.json").read_text()))
+    ours = json.loads((ROOT / "bench" / "runs" / "second" / "table.json").read_text())
+    parts["own"], parts["linked"] = own(ours), linked(ours)
     for file in ("README.md", "docs/GTM.md"):
         write(ROOT / file, parts)
-    (ROOT / "web" / "data" / "results.json").write_text(json.dumps(table, indent=1), encoding="utf-8")
+    (ROOT / "web" / "data" / "results.json").write_text(json.dumps({**table, "own": ours}, indent=1), encoding="utf-8")
     print(parts["build"])
