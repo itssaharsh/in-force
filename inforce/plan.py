@@ -67,8 +67,16 @@ def part_titles(root: Path) -> dict[str, str]:
     return out
 
 
-def day(value: str | None) -> str | None:
-    return value if value and re.fullmatch(r"\d{4}-\d\d-\d\d", value) else None
+def day(value: str | None, question: str) -> str | None:
+    """A date the parser returned, if the question gives its year: "in 2019", "2019-20" or "2018/19"."""
+    if not value or not re.fullmatch(r"\d{4}-\d\d-\d\d", value):
+        return None
+    return value if value[:4] in question or re.search(rf"\d{{4}}\s?[-–/]\s?{value[2:4]}\b", question) else None
+
+
+def named(ref: str, question: str) -> bool:
+    """Whether the question gives every number in a provision's name. The parser sometimes adds one it knows of."""
+    return all(re.search(rf"(?<!\w){n}(?!\w)", question, re.I) for n in re.findall(r"(?:section|Schedule|paragraph) (\w+)", ref))
 
 
 class Planner:
@@ -83,7 +91,9 @@ class Planner:
             d = json.loads(row["text"])
         except json.JSONDecodeError:     # cut off or refused: search with the question itself
             d = {"acts": [], "parts": [], "provisions": [], "date": None, "from_date": None, "to_date": None, "needs": ["text"], "search": question}
-        refs = tuple(r for r in d["provisions"] if r in self.refs)
+        refs = tuple(r for r in d["provisions"] if r in self.refs and named(r, question))
         parts = tuple(dict.fromkeys(d["parts"])) or tuple(dict.fromkeys(self.refs[r] for r in refs))
-        start, end = sorted([day(d["from_date"]), day(d["to_date"])]) if day(d["from_date"]) and day(d["to_date"]) else (day(d["from_date"]), day(d["to_date"]))
-        return Plan(tuple(dict.fromkeys(d["acts"])), parts, refs, day(d["date"]), start, end, tuple(d["needs"]) or ("text",), d["search"] or question), row
+        date, start, end = (day(d[k], question) for k in ("date", "from_date", "to_date"))
+        if start and end:
+            start, end = sorted((start, end))
+        return Plan(tuple(dict.fromkeys(d["acts"])), parts, refs, date, start, end, tuple(d["needs"]) or ("text",), d["search"] or question), row

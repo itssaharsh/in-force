@@ -139,7 +139,8 @@ class GraphSearch:
         window = [d for d in dates[1:] if low < d <= high]
         if not plan.start and (plan.date or plan.end) and window:
             window = window if plan.provisions else window[-1:]      # "what changed in the version of ..." means its last step
-        items = [c for c in changed if c["date"] in window and (not plan.provisions or c["ref"] in plan.provisions)]
+        items = [c for c in changed if c["date"] in window]
+        items = [c for c in items if c["ref"] in plan.provisions] or items
         items = [c for c in items if c["kind"] != "notes only"] or items
         blocks = []
         for c in items[:60]:
@@ -205,12 +206,8 @@ class GraphSearch:
                     seen.add(w["name"])
                     linked.blocks.append(self.text_block(w)[:1800])
                     linked.step("reference", source, "REFERS_TO", other, date=w["from"])
-        if "text" in plan.needs and "changes" not in plan.needs:
-            order = (texts, found, linked)
-        else:
-            order = (found, texts, linked)
         out = Found()
-        for part in order:
+        for part in (found, texts, linked):       # the history first, when the question asks for one
             out.blocks += part.blocks
             out.path += part.path
         return out

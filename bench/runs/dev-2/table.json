@@ -1,0 +1,98 @@
+{
+ "set": "dev",
+ "label": "dev-2",
+ "questions": 72,
+ "methods": {
+  "graph": {
+   "accuracy": 0.9583333333333334,
+   "interval": [
+    0.9027777777777778,
+    1.0
+   ],
+   "usd_per_1000": 1.8054097222222225,
+   "p50": 8.492,
+   "p95": 12.644,
+   "tokens_in": 6624.861111111111,
+   "abstains_when_none": [
+    12,
+    12
+   ],
+   "abstains_wrongly": [
+    1,
+    60
+   ],
+   "dates_given": [
+    24,
+    25
+   ],
+   "judge_agrees_on_dates": [
+    22,
+    25
+   ]
+  },
+  "dated": {
+   "accuracy": 0.9305555555555556,
+   "interval": [
+    0.8611111111111112,
+    0.9861111111111112
+   ],
+   "usd_per_1000": 2.010825,
+   "p50": 8.245000000000001,
+   "p95": 13.538,
+   "tokens_in": 8466.236111111111,
+   "abstains_when_none": [
+    12,
+    12
+   ],
+   "abstains_wrongly": [
+    0,
+    60
+   ],
+   "dates_given": [
+    23,
+    25
+   ],
+   "judge_agrees_on_dates": [
+    23,
+    25
+   ],
+   "graph_minus": [
+    0.027777777777777776,
+    -0.041666666666666664,
+    0.09722222222222222
+   ]
+  }
+ },
+ "types": {
+  "current": {
+   "questions": 12,
+   "graph": 12.0,
+   "dated": 12.0
+  },
+  "as_of": {
+   "questions": 12,
+   "graph": 11.0,
+   "dated": 12.0
+  },
+  "when_changed": {
+   "questions": 12,
+   "graph": 11.0,
+   "dated": 10.0
+  },
+  "what_changed": {
+   "questions": 12,
+   "graph": 12.0,
+   "dated": 9.0
+  },
+  "versions": {
+   "questions": 12,
+   "graph": 11.0,
+   "dated": 12.0
+  },
+  "unanswerable": {
+   "questions": 12,
+   "graph": 12.0,
+   "dated": 12.0
+  }
+ }
+}

@@ -3,6 +3,7 @@ import pytest
 from bench.harness.corpus import Provision
 from inforce.build import connect
 from inforce.extract import to_facts
+from inforce.plan import day, named
 from inforce.query import late
 from inforce.structure import Corpus, changes, facts
 
@@ -47,3 +48,11 @@ def test_a_change_made_before_the_version_that_shows_it_is_flagged():
     wordings = [{"from": "2010-01-01", "made_by": []}, {"from": "2026-04-06", "made_by": [{"by": "Worker Protection Act 2023", "date": "2024-10-26"}]}]
     assert late(wordings, "2025-01-01") == {"by": "Worker Protection Act 2023", "date": "2024-10-26", "shown_from": "2026-04-06"}
     assert late(wordings, "2024-10-25") is None and late(wordings, "2026-04-06") is None and late(wordings, None) is None
+
+
+def test_only_what_the_question_says_reaches_the_lookup():
+    assert named("Equality Act 2010, section 40", "What does s.40 of the Equality Act say?")
+    assert not named("Equality Act 2010, section 40", "What does section 40A of the Equality Act 2010 say?")
+    assert not named("Equality Act 2010, section 40", "Since when must employers prevent sexual harassment?")
+    assert named("Finance Act 2003, Schedule 7 paragraph 4A", "Schedule 7, para 4A") and not named("Finance Act 2003, Schedule 7 paragraph 4A", "Schedule 7, para 4")
+    assert day("2012-03-01", "In March 2012?") and day("2024-04-05", "for the tax year 2023-24") and not day("2024-10-26", "Since when?")

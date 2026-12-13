@@ -4,10 +4,10 @@
  "questions": 72,
  "methods": {
   "naive": {
-   "accuracy": 0.6805555555555556,
+   "accuracy": 0.7083333333333334,
    "interval": [
-    0.5694444444444444,
-    0.7916666666666666
+    0.5972222222222222,
+    0.8055555555555556
    ],
    "usd_per_1000": 1.3209833333333334,
    "p50": 4.075,
@@ -26,7 +26,135 @@
     25
    ],
    "judge_agrees_on_dates": [
+    22,
+    25
+   ],
+   "graph_minus": [
+    0.2222222222222222,
+    0.09722222222222222,
+    0.3472222222222222
+   ]
+  },
+  "strong": {
+   "accuracy": 0.9166666666666666,
+   "interval": [
+    0.8472222222222222,
+    0.9722222222222222
+   ],
+   "usd_per_1000": 1.319415277777778,
+   "p50": 6.308999999999999,
+   "p95": 9.887,
+   "tokens_in": 9493.458333333334,
+   "abstains_when_none": [
+    11,
+    12
+   ],
+   "abstains_wrongly": [
+    0,
+    60
+   ],
+   "dates_given": [
+    24,
+    25
+   ],
+   "judge_agrees_on_dates": [
     23,
+    25
+   ],
+   "graph_minus": [
+    0.013888888888888888,
+    -0.06944444444444445,
+    0.1111111111111111
+   ]
+  },
+  "dated": {
+   "accuracy": 0.9166666666666666,
+   "interval": [
+    0.8472222222222222,
+    0.9722222222222222
+   ],
+   "usd_per_1000": 2.0090222222222227,
+   "p50": 8.085,
+   "p95": 13.549,
+   "tokens_in": 8450.222222222223,
+   "abstains_when_none": [
+    12,
+    12
+   ],
+   "abstains_wrongly": [
+    1,
+    60
+   ],
+   "dates_given": [
+    22,
+    25
+   ],
+   "judge_agrees_on_dates": [
+    23,
+    25
+   ],
+   "graph_minus": [
+    0.013888888888888888,
+    -0.05555555555555555,
+    0.08333333333333333
+   ]
+  },
+  "noedges": {
+   "accuracy": 0.7222222222222222,
+   "interval": [
+    0.6111111111111112,
+    0.8194444444444444
+   ],
+   "usd_per_1000": 1.6341958333333335,
+   "p50": 8.054,
+   "p95": 12.956,
+   "tokens_in": 4798.486111111111,
+   "abstains_when_none": [
+    12,
+    12
+   ],
+   "abstains_wrongly": [
+    6,
+    60
+   ],
+   "dates_given": [
+    13,
+    25
+   ],
+   "judge_agrees_on_dates": [
+    21,
+    25
+   ],
+   "graph_minus": [
+    0.20833333333333334,
+    0.1111111111111111,
+    0.3055555555555556
+   ]
+  },
+  "graph": {
+   "accuracy": 0.9305555555555556,
+   "interval": [
+    0.8611111111111112,
+    0.9861111111111112
+   ],
+   "usd_per_1000": 1.8028166666666665,
+   "p50": 8.546,
+   "p95": 12.827,
+   "tokens_in": 6636.013888888889,
+   "abstains_when_none": [
+    12,
+    12
+   ],
+   "abstains_wrongly": [
+    2,
+    60
+   ],
+   "dates_given": [
+    23,
+    25
+   ],
+   "judge_agrees_on_dates": [
+    21,
     25
    ]
   }
@@ -34,27 +162,51 @@
  "types": {
   "current": {
    "questions": 12,
-   "naive": 8.0
+   "naive": 8.0,
+   "strong": 12.0,
+   "dated": 12.0,
+   "noedges": 12.0,
+   "graph": 12.0
   },
   "as_of": {
    "questions": 12,
-   "naive": 10.0
+   "naive": 10.0,
+   "strong": 11.0,
+   "dated": 12.0,
+   "noedges": 11.0,
+   "graph": 11.0
   },
   "when_changed": {
    "questions": 12,
-   "naive": 8.0
+   "naive": 9.0,
+   "strong": 11.0,
+   "dated": 9.0,
+   "noedges": 9.0,
+   "graph": 10.0
   },
   "what_changed": {
    "questions": 12,
-   "naive": 5.0
+   "naive": 5.0,
+   "strong": 9.0,
+   "dated": 9.0,
+   "noedges": 7.0,
+   "graph": 12.0
   },
   "versions": {
    "questions": 12,
-   "naive": 8.0
+   "naive": 8.0,
+   "strong": 12.0,
+   "dated": 12.0,
+   "noedges": 1.0,
+   "graph": 10.0
   },
   "unanswerable": {
    "questions": 12,
-   "naive": 10.0
+   "naive": 11.0,
+   "strong": 11.0,
+   "dated": 12.0,
+   "noedges": 12.0,
+   "graph": 12.0
   }
  }
 }
