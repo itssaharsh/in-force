@@ -138,6 +138,7 @@ function since(p) {
   const at = row.wordings.indexOf(on), next = row.wordings[at + 1], name = short(row.ref)[0];
   const box = (cls, head, small) => el("div", { className: "since " + cls }, el("i"), el("div", {}, head, el("small", {}, small)));
   const late = p.rows.find(r => r.late);
+  if (p.date > today) return box("warn", `${day(p.date)} has not come yet`, `This is the latest wording held here, up to the version dated ${day(row.versions.at(-1))}. Check again nearer the date.`);
   if (early(on, when(p))) return box("warn", `${name} was printed but not yet law on this date`, `It came into force on ${day(on.starts)}.`);
   if (late) return box("warn", `Check ${short(late.ref)[0].replace(/^S/, "s")} again for this date`, `The ${late.late.by} changed it on ${day(late.late.date)}. The first version held here that shows it is dated ${day(late.late.shown_from)}.`);
   if (next) return box("", `Changed since: ${name.replace(/^S/, "s")} has new wording from ${day(next.from)}`, next.made_by.length ? `Made by the ${next.made_by.at(-1).by}` : "See it in the timeline");
@@ -245,8 +246,8 @@ function results(t) {
       const track = el("div", { className: "track" }, el("i"), el("b", {}, share(k) + "%")); track.style.setProperty("--v", share(k));
       return el("tr", { className: cls }, el("th", { scope: "row" }, name), el("td", {}, track), el("td", {}, `${l.methods[k].complete} of ${l.acts}`));
     };
-    box.append(el("h3", {}, "Everything one Act changed"), el("p", { className: "lead" }, `A list with gaps is a wrong answer. We took the ${l.acts} Acts and orders that changed two or more sections held here, ${l.changes.toLocaleString("en-GB")} changes in all, and counted how many of them each method can see. Search sends the closest passages, and no passage holds the list. The graph goes back from the Act to each section it changed. This is the walk the site uses. It was written after the two tests above, and an exact match on the Act's name would find the sections too.`),
-      el("table", { className: "bars-table lists" }, el("thead", {}, el("tr", {}, ...["Method", "Changes found", "Complete lists"].map(h => el("th", { scope: "col" }, h)))), el("tbody", {}, bar("In Force, from the Act", "walk", "graph"), bar("Search: keywords, vectors and a reranker", "strong"), bar("Search with a date filter", "period"), bar("In Force as in the tests above", "graph"))));
+    box.append(el("h3", {}, "Everything one Act changed"), el("p", { className: "lead" }, `A list with gaps is a wrong answer. We took the ${l.acts} Acts and orders that changed two or more sections held here, ${l.changes.toLocaleString("en-GB")} changes in all, and counted how many of them each method can see. Search sends the closest passages, and no passage holds the list. So we also gave search room for as many sections as the right list has. The graph goes back from the Act to each section it changed. This is the walk the site uses. It was written after the two tests above, and an exact match on the Act's name finds every section too.`),
+      el("table", { className: "bars-table lists" }, el("thead", {}, el("tr", {}, ...["Method", "Changes found", "Complete lists"].map(h => el("th", { scope: "col" }, h)))), el("tbody", {}, bar("In Force, from the Act", "walk", "graph"), bar("Exact match on the Act's name", "match"), bar("Search, with room for the whole list", l.methods.strong_room.found > l.methods.period_room.found ? "strong_room" : "period_room"), bar("Search, with the tests' limit on text", "strong"), bar("In Force as in the tests above", "graph"))));
   }
   $("#results").hidden = false;
 }

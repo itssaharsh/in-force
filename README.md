@@ -17,13 +17,13 @@
 
 <!-- rival -->The best method without the graph is Strong RAG + date filter, at 87.6%. Against it the graph's difference is -2.2 points (95% interval -5.1 to +0.9).<!-- /rival --> So on this benchmark the gain comes from knowing which Part and which date a question is about, and the graph's links add nothing that shows. Its questions name the Part, or a section in it, in <!-- named -->518 of 547<!-- /named --> cases, which is all a filter needs.
 
-**Where the graph is ahead:** questions such as what one Act changed in another, or how a section has read over time. On [a second test](#a-second-test-which-we-wrote) of such questions, which we wrote ourselves and sealed before any method ran, <!-- linked -->the graph gets 85.6% of 118 questions and the better date filter 76.3%, a difference of +9.3 points (95% interval +2.5 to +16.1)<!-- /linked -->. Asked for everything one Act changed, <!-- lists -->search's passages cover 37% of the changes and a walk from the Act lists 99%<!-- /lists --> ([how we counted](#what-did-this-act-change)).
+**Where the graph is ahead:** questions such as what one Act changed in another, or how a section has read over time. On [a second test](#a-second-test-which-we-wrote) of such questions, which we wrote ourselves and sealed before any method ran, <!-- linked -->the graph gets 85.6% of 118 questions and the better date filter 76.3%, a difference of +9.3 points (95% interval +2.5 to +16.1)<!-- /linked -->. Asked for everything one Act changed, <!-- lists -->search finds 57% of the changes even with room for the whole list, and a walk from the Act, added after both tests, finds 99%<!-- /lists --> ([how we counted](#what-did-this-act-change)).
 
 ```
 make eval
 ```
 
-recomputes every number on this page from the recorded runs, with no key and no database, and writes the tables back. If `git diff` shows nothing, the numbers match.
+recomputes every result on this page from the recorded runs, with no key and no database, and writes the tables back. If `git diff` shows nothing, the numbers match.
 
 **Try it:** https://in-force.vercel.app
 
@@ -48,7 +48,7 @@ Every answer on the site shows this path as a timeline, with the text of each so
 
 Advice about a past year has to use the law of that year. Search finds the text that looks most like the question, which may be any version of it, and nothing in the text says which version applied on a given day or what replaced it.
 
-Here each provision is a node, and so is each wording it has had. SelfGraph reads the text into that graph and HydraDB stores it:
+Here each provision is a node, and so is each wording it has had. SelfGraph turns the text into that graph, with Claude Haiku reading it through [our own extractor](inforce/extract.py), and HydraDB stores it:
 
 ```
 Act's Part  <-VERSION_OF-  Version  -REPLACES->  Version
@@ -106,7 +106,7 @@ Every type in the benchmark. The last column gives the 95% interval for the grap
 
 Nearly every question in the public benchmark names its Part or section, so it cannot show what links are for. Advisers also ask what one Act changed in another, or how a section has read over the years. So we wrote a second test of 118 questions in six kinds.
 
-Its authors saw only the Acts' text. Every answer rests on word-for-word quotes, and other agents checked it against the Acts. Questions and answers were [committed](bench/second/) before any method saw them. Each method then ran once, unchanged.
+Its authors saw only the Acts' text. Every answer rests on word-for-word quotes, and other agents checked it against the Acts. Questions and answers were [committed](bench/second/), in `1c04d57`, before any method saw them. Each method then ran once, unchanged.
 
 <!-- own -->
 | Kind | Questions | Naive RAG | Strong RAG | Strong RAG + date filter | Strong RAG + date filter, repaired | Graph, relations removed | **Graph** |
@@ -130,7 +130,9 @@ We had said before the run that a gain would count only if its whole 95% interva
 
 ## What did this Act change?
 
-The answer to that is a list, and a list with gaps is a wrong answer. So for each of the <!-- acts -->119<!-- /acts --> Acts and orders that changed two or more provisions held here, we counted how much of the list each method can see. The right list comes from the notes printed in the Acts, read by a regular expression. No model judges it. A search is credited with every provision it sends to the model.
+The answer to that is a list, and a list with gaps is a wrong answer. So for each of the <!-- acts -->119<!-- /acts --> Acts and orders that changed two or more sections or paragraphs in our library, we counted how much of the list each method can see. The right list comes from the notes printed in the Acts, read by a regular expression. No model judges it. A search is credited with every section it sends to the model.
+
+The tests' limit on source text holds about 14 sections, so a longer list is out of search's reach however well it ranks. The two rows "with room for the whole list" lift that limit: search ranks at least 400 passages and keeps as many sections as the right list has, a number no real search would know. They complete fewer lists, because 14 sections is more than most short lists need.
 
 <!-- whole -->
 | Method | Changes found | Right, of those it listed | Complete lists | Complete, with nothing extra |
@@ -138,15 +140,17 @@ The answer to that is a list, and a list with gaps is a wrong answer. So for eac
 | Strong RAG | 527 of 1,433 (37%) | 527 of 1,718 (31%) | 57 of 119 | 1 of 119 |
 | Strong RAG + date filter, repaired | 533 of 1,433 (37%) | 533 of 1,704 (31%) | 58 of 119 | 1 of 119 |
 | Graph, as in both tests | 305 of 1,433 (21%) | 305 of 1,470 (21%) | 28 of 119 | 1 of 119 |
+| Strong RAG, with room for the whole list | 819 of 1,433 (57%) | 819 of 1,433 (57%) | 29 of 119 | 29 of 119 |
+| Strong RAG + date filter, repaired, with room for the whole list | 814 of 1,433 (57%) | 814 of 1,433 (57%) | 30 of 119 | 30 of 119 |
 | Text match on the Act's name | 1,433 of 1,433 (100%) | 1,433 of 1,554 (92%) | 119 of 119 | 85 of 119 |
 | **Graph, walked back from the Act** | 1,412 of 1,433 (99%) | 1,412 of 1,530 (92%) | 106 of 119 | 93 of 119 |
 <!-- /whole -->
 
-**What this does not show.** The graph as it ran in both tests is the worst here, because it did not have this walk. We wrote the walk after scoring them, and only the site uses it. A plain match on the Act's full name finds every change too, since the right list is made from the same notes. The graph was built from those notes as well, so its score says that little was lost in reading them.
+**What this does not show.** The graph as it ran in the public test and the second test is the worst here, because it did not have this walk. (Its version histories also name changed sections; we did not count those.) We wrote the walk after scoring them, and only the site uses it. A plain match on the Act's full name finds every change too, since the right list is made from the same notes. The graph was built from those notes as well, so its score says that little was lost in reading them.
 
-What it does show is that nearest-text search cannot answer this kind of question: no passage holds the list, and only some of the passages fit. It takes an exact lookup. The graph is one, and each step also gives the date, what was done, and the wording before and after. Its wrong entries are mostly one mistake: <!-- wrong -->94 of the 118<!-- /wrong --> are notes on when parts of the Localism Act came into force, which the model read as changes.
+What it does show is that nearest-text search is the wrong tool for this kind of question. No passage holds the list, and even with room for all of it search misses <!-- missed -->43%<!-- /missed --> of the changes. It takes an exact lookup. The graph is one, and each step also gives the date, what was done, and the wording before and after. Its wrong entries are mostly one mistake: <!-- wrong -->102 of the 118<!-- /wrong --> are an Act's own sections, credited to that same Act. The model read a note on when the section came into force, or on what the section did to another Act, as a change to the section. The site does not walk from an Act whose text it holds, so it does not show these.
 
-[Rule and code](bench/whole.py), [recorded lists](bench/runs/whole/lists.jsonl).
+[Rule and code](bench/whole.py), [recorded lists](bench/runs/whole/).
 
 ## The benchmark
 
@@ -154,8 +158,8 @@ What it does show is that nearest-text search cannot answer this kind of questio
 
 - **Same for every method:** the cleaned text, the answer prompt, the model (Claude Haiku 5.5) and the limit on source text.
 - **Different for the graph, beyond its relations:** it searches with the question parser's reworded query and looks up the sections the question names. It sends whole provisions and says until when each applied. It also sends what it read once from the Acts' notes: which Act changed a text, when and how. The date filters take only the Act, the Part and the dates from the same parser, and search with the question as asked. RAG sends the chunks it found, with the dates of the versions that print them.
-- **Strong RAG** is a serious baseline: keyword and embedding search together, then a cross-encoder reranker, with each text labelled with the dates of the versions it appears in. **Strong RAG + date filter** also gets the graph's own question parser and searches only the versions in force on the date asked about. A review after the freeze found that this filter lost the middle of a period, which favoured the graph, so a **repaired** filter was added and run once as well. The repair also made it read only the latest version when a question gives no date, as the graph does, and on this benchmark that cost more than the repair gained. Both are in the table, and we compare the graph with the better one.
-- **No tuning on the test.** Settings were chosen on 130 development questions of our own, then frozen in a commit. Each method ran on the test once. The repaired date filter is the only one written after the freeze, before any test answer had been scored. [PROTOCOL.md](bench/PROTOCOL.md) lists the rules and every choice made along the way; [INTEGRITY.md](bench/INTEGRITY.md) is the log kept by the tool that locked the data and the tests.
+- **Strong RAG** is a serious baseline: keyword and embedding search together, then a cross-encoder reranker, with each text labelled with the dates of the versions it appears in. **Strong RAG + date filter** also gets the graph's own question parser and searches only the versions in force on the date asked about. A review after the freeze found that this filter lost the middle of a period (asked what changed since 2018, it read the 2018 version and not the later ones), which favoured the graph, so a **repaired** filter was added and run once as well. The repair also made it read only the latest version when a question gives no date, as the graph does, and on this benchmark that cost more than the repair gained. Both are in the table, and we compare the graph with the better one.
+- **No tuning on the test.** Settings were chosen on 130 development questions of our own, then frozen in a commit. Each method ran on the test once. The repaired date filter is the only one of the six written after the freeze, before any test answer had been scored. [PROTOCOL.md](bench/PROTOCOL.md) lists the rules and every choice made along the way; [INTEGRITY.md](bench/INTEGRITY.md) is the report of the tool that locked the data and logged every edit and command.
 - **Limits:** the judge, the answering model and the author of the reference answers are all Claude models. That cannot favour one method over another here, but it may lift every score.
 
 ## What's real
@@ -178,7 +182,7 @@ Needs Python 3.12 and, for the graph, Docker.
 |---|---|---|
 | `make eval` | recomputes every number here from the recorded runs | nothing else |
 | `make test` | runs the tests | nothing else |
-| `make graph` | starts HydraDB, builds the graph from the recorded extraction, then checks 733 dated lookups against the Acts' text | Docker |
+| `make graph` | starts HydraDB, builds the graph from the recorded extraction, then checks 150 provisions against the Acts' text on every version date, 733 lookups | Docker |
 | `make eval-live` | asks all 547 questions again, with every method | Docker, `ANTHROPIC_API_KEY`, about $8 |
 
 | Folder | Holds |

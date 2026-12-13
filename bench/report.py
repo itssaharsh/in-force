@@ -105,7 +105,7 @@ def linked(t: dict) -> str:
             f"a difference of {pct(gap[0], '+')} points (95% interval {pct(gap[1], '+')} to {pct(gap[2], '+')})")
 
 
-LISTS = {"strong": "Strong RAG", "period": "Strong RAG + date filter, repaired", "graph": "Graph, as in both tests", "match": "Text match on the Act's name", "walk": "**Graph, walked back from the Act**"}
+LISTS = {"strong": "Strong RAG", "period": "Strong RAG + date filter, repaired", "graph": "Graph, as in both tests", "strong_room": "Strong RAG, with room for the whole list", "period_room": "Strong RAG + date filter, repaired, with room for the whole list", "match": "Text match on the Act's name", "walk": "**Graph, walked back from the Act**"}
 
 
 def whole(t: dict) -> str:
@@ -145,8 +145,9 @@ if __name__ == "__main__":
     parts["own"], parts["linked"] = own(ours), linked(ours)
     lists = count_lists()
     share = {m: f"{100 * r['found'] / lists['changes']:.0f}%" for m, r in lists["methods"].items()}
-    parts["whole"], parts["acts"], parts["wrong"] = whole(lists), str(lists["acts"]), f"{lists['worst'][1]} of the {lists['walk_wrong']}"
-    parts["lists"] = f"search's passages cover {share['strong']} of the changes and a walk from the Act lists {share['walk']}"
+    parts["whole"], parts["acts"], parts["wrong"] = whole(lists), str(lists["acts"]), f"{lists['own']} of the {lists['walk_wrong']}"
+    parts["missed"] = f"{100 - 100 * max(lists['methods'][m]['found'] for m in ('strong_room', 'period_room')) / lists['changes']:.0f}%"
+    parts["lists"] = f"search finds {max(share['strong_room'], share['period_room'])} of the changes even with room for the whole list, and a walk from the Act, added after both tests, finds {share['walk']}"
     for file in ("README.md", "docs/GTM.md"):
         write(ROOT / file, parts)
     (ROOT / "web" / "data" / "results.json").write_text(json.dumps({**table, "own": ours, "lists": lists}, indent=1), encoding="utf-8")

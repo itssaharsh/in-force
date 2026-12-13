@@ -5,7 +5,7 @@
 Advice about a past year has to use the law of that year. The text that comes up first is today's.
 
 - In *Copeland v E Coomes (Holdings) Ltd* (UKEAT/0606/12, 13 June 2013) an employment tribunal dismissed an age claim under regulation 30 of the 2006 Age Regulations. That rule had been repealed on 1 October 2010. Both sides and the appeal tribunal had to rebuild the "legislative trail", and the claim was sent back to be heard again. [Judgment](https://assets.publishing.service.gov.uk/media/5992ce39ed915d57479fd302/Mrs_L_Copeland_v_E_Coomes__Holdings__Ltd_UKEAT_0606_12_LA.pdf)
-- On 6 April 2026 the Finance Act 2026 raised the asset limit for companies granting EMI share options from £30 million to £120 million. One day decides whether a £50 million company passes that test.
+- On 6 April 2026 the Finance Act 2026 raised the asset limit for companies granting EMI share options from £30 million to £120 million, except for some in Northern Ireland. One day decides whether a £50 million company passes that test.
 
 AI makes this worse when it gives the current text without saying so. A Stanford study found that commercial legal research tools made things up in 17% to 33% of answers when it tested them in 2024. [Paper](https://arxiv.org/abs/2405.20362)
 

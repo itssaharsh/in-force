@@ -610,10 +610,7 @@
   "acts": 119,
   "changes": 1433,
   "walk_wrong": 118,
-  "worst": [
-   "Localism Act 2011",
-   94
-  ],
+  "own": 102,
   "methods": {
    "strong": {
     "found": 527,
@@ -632,6 +629,18 @@
     "listed": 1470,
     "complete": 28,
     "exact": 1
+   },
+   "strong_room": {
+    "found": 819,
+    "listed": 1433,
+    "complete": 29,
+    "exact": 29
+   },
+   "period_room": {
+    "found": 814,
+    "listed": 1433,
+    "complete": 30,
+    "exact": 30
    },
    "match": {
     "found": 1433,
