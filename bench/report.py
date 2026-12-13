@@ -57,6 +57,14 @@ def sections(t: dict, made: dict) -> dict[str, str]:
         lines.append(f"| {kind} | {r['questions']} | " + " | ".join(f"{100 * r[m] / r['questions']:.0f}%" for m in NAMES) + f" | {pct(g[0], '+')} ({pct(g[1], '+')} to {pct(g[2], '+')}) |")
     out["types"] = "\n".join(lines)
 
+    kinds, shown = t["types"], ("graph", "strong", rival)
+    if plain := kinds.get("Content Retrieval"):
+        out["loses"] = f"the graph gets {plain['graph']} of {plain['questions']}, against {plain['strong']} for Strong RAG, {plain['dated']} for the date filter and {plain['period']} for the repaired one"
+    rest = [r for k, r in kinds.items() if not k.startswith("Version Listing")]
+    n = sum(r["questions"] for r in rest)
+    a, b, c = (pct(sum(r[m] for r in rest) / n) for m in shown)
+    out["unlisted"] = f"Without them, on {n} questions, the graph gets {a}%, Strong RAG {b}% and {NAMES[rival]} {c}%."
+
     out["named"] = f"{made['named']} of {t['questions']}"
     two = t["second_judge"]
     s, g = two["right"]["strong"], two["right"]["graph"]
