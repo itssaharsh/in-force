@@ -27,10 +27,12 @@ class Corpus:
 
     def __init__(self, provisions: list[Provision]):
         self.parts: dict[str, dict[str, dict[str, Provision]]] = defaultdict(lambda: defaultdict(dict))
-        self.by_ref: dict[str, str] = {}
+        self.by_ref: dict[str, str] = {}       # provision name -> its Part
+        self.place_of: dict[str, str] = {}     # chunk key -> Part
+        self.ref_of: dict[str, str] = {}       # chunk key -> provision name
         for p in provisions:
             self.parts[p.place][p.version][p.ref] = p
-            self.by_ref.setdefault(p.ref, p.place)
+            self.by_ref[p.ref], self.place_of[p.key], self.ref_of[p.key] = p.place, p.place, p.ref
 
     def dates(self, place: str) -> list[str]:
         return sorted(self.parts[place])
@@ -47,6 +49,8 @@ def changes(before: dict[str, Provision], after: dict[str, Provision]) -> dict[s
     """What happened to each provision between two versions of a Part."""
     out = {}
     for ref in list(after) + [r for r in before if r not in after]:
+        if ref.endswith("opening text"):
+            continue                # headings above the first provision
         old, new = before.get(ref), after.get(ref)
         if old is None:
             out[ref] = "inserted"

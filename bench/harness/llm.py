@@ -97,3 +97,25 @@ class Client:
         start = time.perf_counter()
         message = self.sdk.messages.create(**body)
         return self.save(self.row(key, message, round(time.perf_counter() - start, 3)))
+
+    def ask_many(self, requests: list[dict], poll: int = 20) -> list[dict]:
+        """The same calls through the Message Batches API at half price, for work nobody is waiting on."""
+        bodies = [self.request(**kw) for kw in requests]
+        todo = {k: b for b in bodies if (k := self.key(b)) not in self.seen}
+        if todo:
+            if self.spent >= self.cap:
+                raise OverBudget(f"spent ${self.spent:.2f} of ${self.cap:.2f}")
+            if not api_key():
+                raise Replay(f"{self.path.name} lacks {len(todo)} replies and ANTHROPIC_API_KEY is not set")
+            import anthropic
+            sdk = anthropic.Anthropic(api_key=api_key(), max_retries=8)
+            batch = sdk.messages.batches.create(requests=[{"custom_id": k, "params": b} for k, b in todo.items()])
+            print(f"batch {batch.id}: {len(todo)} requests", flush=True)
+            while sdk.messages.batches.retrieve(batch.id).processing_status != "ended":
+                time.sleep(poll)
+            for r in sdk.messages.batches.results(batch.id):
+                if r.result.type == "succeeded":
+                    self.save(self.row(r.custom_id, r.result.message, None, batch=True))
+                else:
+                    print("batch item failed:", r.custom_id, r.result.type, flush=True)
+        return [self.seen.get(self.key(b)) for b in bodies]

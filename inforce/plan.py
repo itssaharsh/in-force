@@ -1,0 +1,83 @@
+"""Turn a question into a lookup: which Part, which provisions, which dates. The date-filter baseline uses the same plan."""
+import json
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+from bench.harness.corpus import HEADING, clean, unlink
+
+MODEL = "claude-haiku-5-5"
+SYSTEM = """You turn a question about UK legislation into a lookup in a library that holds several dated versions of each Part of an Act. A version applies from its date until the next version of the same Part.
+
+The library:
+{library}
+
+Return:
+parts: the Parts the question is about, copied exactly from the library (the words before the colon). Give up to three when it could be any of them, and an empty list when the question does not say or imply one.
+provisions: the sections or schedule paragraphs the question names, as "<Act>, section 12A" or "<Act>, Schedule 3 paragraph 4", without subsections. Only those it names.
+date: the date whose law is wanted, as YYYY-MM-DD, or null if the question gives none. A version named by its date counts. A year alone means its last day.
+from_date, to_date: when the question is about a change or a period, its start and end as YYYY-MM-DD, or null where it leaves one open. Otherwise both null.
+needs: "text" when the answer is in the words of the law, "changes" when the question asks what changed, when, or by what, "versions" when it asks which versions exist or how many. Give every one that applies.
+search: the legal subject in a few words as the Act would put it, without dates or Act names."""
+
+FORMAT = {
+    "type": "object", "additionalProperties": False,
+    "required": ["parts", "provisions", "date", "from_date", "to_date", "needs", "search"],
+    "properties": {
+        "parts": {"type": "array", "items": {"type": "string"}}, "provisions": {"type": "array", "items": {"type": "string"}},
+        "date": {"type": ["string", "null"]}, "from_date": {"type": ["string", "null"]}, "to_date": {"type": ["string", "null"]},
+        "needs": {"type": "array", "items": {"type": "string", "enum": ["text", "changes", "versions"]}}, "search": {"type": "string"},
+    },
+}
+
+
+@dataclass(frozen=True)
+class Plan:
+    parts: tuple[str, ...]
+    provisions: tuple[str, ...]
+    date: str | None
+    start: str | None
+    end: str | None
+    needs: tuple[str, ...]
+    search: str
+
+
+def part_titles(root: Path) -> dict[str, str]:
+    """The heading of each Part, from its latest file: "Equality Act 2010, Part 5" -> "Work"."""
+    out = {}
+    for path in sorted(root.glob("*/*/*.md")):
+        place, title = "", ""
+        for line in path.read_text(encoding="utf-8").splitlines():
+            m = HEADING.match(line)
+            if not m:
+                continue
+            if not place:
+                place = clean(m[2]).replace(" - ", ", ")
+                continue
+            head = re.sub(r"\[F\d+\]|[\[\]]", "", unlink(m[2])).strip()
+            part = re.match(r"(?i)^(?:part|schedule)\s+\w+?\s*(?:E\+W\+S\+N\.I\.|E\+W\+S|E\+W|S\+N\.I\.|N\.I\.|U\.K\.|S\.)\s*(.*)$", head)
+            title = part[1] if part else ""
+            break
+        out[place] = title.strip()
+    return out
+
+
+def day(value: str | None) -> str | None:
+    return value if value and re.fullmatch(r"\d{4}-\d\d-\d\d", value) else None
+
+
+class Planner:
+    def __init__(self, client, titles: dict[str, str], refs: dict[str, str]):
+        self.client, self.titles, self.refs = client, titles, refs
+        self.system = SYSTEM.format(library="\n".join(f"{k}: {v}" if v else k for k, v in titles.items()))
+
+    def plan(self, question: str) -> tuple[Plan, dict]:
+        row = self.client.ask(model=MODEL, system=self.system, user=question, schema=FORMAT, effort="low", max_tokens=4000)
+        try:
+            d = json.loads(row["text"])
+        except json.JSONDecodeError:     # cut off or refused: search with the question itself
+            d = {"parts": [], "provisions": [], "date": None, "from_date": None, "to_date": None, "needs": ["text"], "search": question}
+        refs = tuple(r for r in d["provisions"] if r in self.refs)
+        parts = tuple(p for p in d["parts"] if p in self.titles) or tuple(dict.fromkeys(self.refs[r] for r in refs))
+        start, end = sorted([day(d["from_date"]), day(d["to_date"])]) if day(d["from_date"]) and day(d["to_date"]) else (day(d["from_date"]), day(d["to_date"]))
+        return Plan(parts, refs, day(d["date"]), start, end, tuple(d["needs"]) or ("text",), d["search"] or question), row

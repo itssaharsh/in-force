@@ -43,7 +43,7 @@ def provisions():
 
 def test_one_record_per_provision_and_date(provisions):
     keys = [(p.key, p.version) for p in provisions]
-    assert len(keys) == len(set(keys)) == 8407
+    assert len(keys) == len(set(keys)) == 8411
 
 
 def test_quoted_sections_stay_inside_the_provision_that_inserts_them(provisions):

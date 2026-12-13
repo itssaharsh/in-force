@@ -24,7 +24,7 @@ async def build(namespace: str = NAMESPACE, only: str | None = None, lanes: int 
     provisions = [p for p in load(CORPUS) if not only or p.place.startswith(only)]
     corpus = Corpus(provisions)
     start, done, gate = time.time(), 0, asyncio.Semaphore(lanes)
-    async with connect(namespace, extractor=Reader(), extraction="custom") as graph:
+    async with connect(namespace, extractor=Reader()) as graph:
         await graph.initialize()
         for place in corpus.parts:
             await graph.insert.facts(facts(corpus, place))

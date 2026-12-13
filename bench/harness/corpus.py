@@ -7,6 +7,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+BROKEN = re.compile(r"No commentary item could be found for this reference key-[0-9a-f]{32}")   # an error message left in the source files
 MARKER = re.compile(r"\[(F\d+)\]\(#[^()\s]*(?:\s+\"[^\"]*\")?\)")
 LINK = re.compile(r"\[((?:[^\[\]]|\[[^\[\]]*\])*)\]\([^()\s]*(?:\([^()]*\)[^()\s]*)*(?:\s+\"[^\"]*\")?\)")
 EXTENT = re.compile(r"(?:(?<=\S)|(?<=\]) )(?:E\+W\+S\+N\.I\.|E\+W\+N\.I\.|E\+W\+S|E\+W|S\+N\.I\.|N\.I\.|U\.K\.|S\.)\s*$")
@@ -56,7 +57,7 @@ class Provision:
 
 def unlink(line: str) -> str:
     """Drop link targets, keep their words."""
-    line = NUMBERED.sub(r"\1\2 ", GLUED.sub(r"[\1] ", MARKER.sub(r"[\1] ", line.strip().replace("**", ""))))   # "3U.K.In section" -> "3 In section"
+    line = NUMBERED.sub(r"\1\2 ", GLUED.sub(r"[\1] ", MARKER.sub(r"[\1] ", BROKEN.sub("", line).strip().replace("**", ""))))   # "3U.K.In section" -> "3 In section"
     # keep the marker apart from the words: "[F1] 4 years", not "F14 years"
     prev = None
     while prev != line:
@@ -102,7 +103,7 @@ def split_heading(text: str) -> tuple[str, str] | None:
 
 def order(number: str) -> tuple:
     """Sort key for provision numbers: 40 < 40A < 40B < 41."""
-    return tuple(int(x) if x.isdigit() else x for x in re.findall(r"\d+|[A-Z]+", number))
+    return tuple(int(x) if x.isdigit() else x for x in re.findall(r"\d+|[A-Z]+", number)) or (0,)
 
 
 def split_paragraph(line: str, last: str, seen: set[str]) -> str | None:
