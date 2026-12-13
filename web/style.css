@@ -112,6 +112,7 @@ h2{font-weight:800;font-size:clamp(28px,3vw,42px);line-height:1.05;margin-bottom
 .results thead th{font-weight:600;font-size:14px;color:var(--muted);text-align:left;padding:0 18px 8px 0}
 .results tbody th{font-weight:600;color:var(--ink);text-align:left;padding:8px 18px 8px 0}.results td{padding:8px 18px 8px 0;white-space:nowrap}
 .bars-table small{display:none}.bars-table{margin-bottom:30px}.bars-table th:first-child{width:25%}.bars-table th:nth-child(2){width:42%}
+.lists .track s{display:none}.lists td:last-child{font-weight:600}
 .track{position:relative;height:34px;border-radius:0 8px 8px 0;background:linear-gradient(90deg,#ffffffa6,#ffffff40)}
 .track i{position:absolute;inset:0 auto 0 0;width:calc(var(--v)*1%);border-radius:0 6px 6px 0;background:#a9bfe9;box-shadow:inset 0 1px 0 #ffffff80}
 .track s{position:absolute;top:16px;height:2px;left:calc(var(--a)*1%);width:calc((var(--b) - var(--a))*1%);background:var(--ink)}

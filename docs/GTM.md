@@ -15,6 +15,8 @@ AI makes this worse when it gives the current text without saying so. A Stanford
 
 **Where we start:** advisers on employee share schemes. EMI's limits changed on 6 April 2026, so every grant now needs its date checked against the right text, and the Act is already in the library.
 
+**Two questions it answers.** What did this say on the date that matters to my client? And when a new Act lands, what did it change? For the second, In Force lists every section held here that the Act changed, with the old words beside the new ones. For ITEPA 2003 the Finance Act 2026 comes to 23.
+
 ## What organisations pay today
 
 From public contract notices, and for Rushcliffe its reply to a freedom of information request.
@@ -35,7 +37,7 @@ From public contract notices, and for Rushcliffe its reply to a freedom of infor
 
 ## What else is out there
 
-Westlaw UK, Lexis+ and vLex show older versions of an Act, and legislation.gov.uk does so free for many. Open-source connectors give chat tools access to legislation.gov.uk. With all of these the reader still picks the version and compares the texts. In Force takes the question with its date and returns the wording, what changed it and when, with each step shown. We also publish a test of how often it is right, including where it loses.
+Westlaw UK, Lexis+ and vLex show older versions of an Act, and legislation.gov.uk does so free for many. It also [lists the changes an Act made](https://www.legislation.gov.uk/changes), free, with the section and the kind of change. Open-source connectors give chat tools access to legislation.gov.uk. With all of these the reader still picks the version and compares the texts. In Force takes the question with its date and returns the wording, what changed it and when, with each step shown. We also publish a test of how often it is right, including where it loses.
 
 ## What is not proven yet
 

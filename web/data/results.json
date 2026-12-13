@@ -605,5 +605,46 @@
     ]
    }
   }
+ },
+ "lists": {
+  "acts": 119,
+  "changes": 1433,
+  "walk_wrong": 118,
+  "worst": [
+   "Localism Act 2011",
+   94
+  ],
+  "methods": {
+   "strong": {
+    "found": 527,
+    "listed": 1718,
+    "complete": 57,
+    "exact": 1
+   },
+   "period": {
+    "found": 533,
+    "listed": 1704,
+    "complete": 58,
+    "exact": 1
+   },
+   "graph": {
+    "found": 305,
+    "listed": 1470,
+    "complete": 28,
+    "exact": 1
+   },
+   "match": {
+    "found": 1433,
+    "listed": 1554,
+    "complete": 119,
+    "exact": 85
+   },
+   "walk": {
+    "found": 1412,
+    "listed": 1530,
+    "complete": 106,
+    "exact": 93
+   }
+  }
  }
 }

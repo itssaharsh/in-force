@@ -14,7 +14,7 @@ OUT = Path(__file__).parents[1] / "web" / "data" / "examples.json"
 ASK = {
     "EMI share options on 5 April 2026": "Could a company with £50 million of gross assets grant EMI options under Schedule 5 to ITEPA 2003 on 5 April 2026?",
     "Harassment by customers, 2012": "In March 2012, was an employer liable under the Equality Act 2010 when customers harassed its staff?",
-    "What changed for EMI companies on 6 April 2026": "What changed in the EMI rules on qualifying companies, Schedule 5 Part 3 to ITEPA 2003, on 6 April 2026?",
+    "What the Finance Act 2026 changed": "What did the Finance Act 2026 change in ITEPA 2003?",
 }
 
 

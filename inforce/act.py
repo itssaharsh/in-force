@@ -1,6 +1,7 @@
 """Every provision one amending Act changed: the graph walked backwards, from the Act along AMENDED_BY.
 
-Only the website uses this. It was written after both tests were scored, and no benchmark method calls it.
+The website uses this, and bench/whole.py counts its lists. It was written after both tests were scored, and none of the
+six methods in them calls it.
 """
 import asyncio
 import re
@@ -11,7 +12,7 @@ from bench.harness.corpus import order
 from .plan import Plan
 from .query import GraphSearch, difference
 
-TEXTS, SIZE = 24, 1200      # shortcut: the model reads the text of the first 24 changes and the list names all; rerank when the Acts asked about change more
+TEXTS, SIZE = 24, 1200      # shortcut: the model reads the text of the first 24 changes and the list names all; pick them by the question if that falls short
 
 
 def plain(name: str) -> str:

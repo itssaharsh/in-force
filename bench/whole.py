@@ -1,8 +1,9 @@
 """Whole lists: for each Act that changed others, how much of what it changed does each method find?
 
-No model writes or judges anything here. The right list comes from the notes printed under each provision ("[F1] Words in
-s. 5 substituted (6.4.2026) by Finance Act 2026 (c. 11), s. 13"), read by a regular expression. It covers every Act or
-order that changed two or more provisions. A search is credited with every provision it puts among the sources sent to
+No model writes an answer or judges one here. The right list comes from the notes printed under each provision ("[F1] Words
+in s. 5 substituted (6.4.2026) by Finance Act 2026 (c. 11), s. 13"), read by a regular expression. A model read the same
+notes when the graph was built, so this shows whether that reading lost anything and whether a walk returns the whole
+list. It does not show which source of truth is better. It covers every Act or order that changed two or more provisions. A search is credited with every provision it puts among the sources sent to
 the model, whether or not the passage names the Act. The graph's list is the walk the website uses (inforce/act.py).
 Written on 14 December, after both tests were scored, and committed before it was run. It changes no score of theirs.
 
@@ -42,10 +43,11 @@ def printed(corpus: Corpus) -> dict[str, set[str]]:
     return {act: refs for act, refs in sorted(out.items()) if len(refs) > 1}
 
 
-def mentions(corpus: Corpus, act: str) -> set[str]:
-    """A plain text match: every provision that prints the Act's name anywhere, in any version."""
-    name = re.compile(rf"(?<!\w){re.escape(act)}(?!\w)", re.I)
-    return {ref for place in corpus.parts for ref, runs in corpus.wordings(place).items() if any(name.search(p.text.replace("’", "'")) for *_, p in runs)}
+def mentions(texts: dict[str, str], act: str) -> set[str]:
+    """A plain text match: every provision that prints the Act's name anywhere, in any version. It finds every change
+    because the right list is made from the same notes, so only what it lists in error says anything."""
+    name = re.compile(rf"(?<!\w){re.escape(act.lower())}(?!\w)")
+    return {ref for ref, text in texts.items() if name.search(text)}
 
 
 async def ask() -> None:
@@ -76,9 +78,12 @@ def score() -> dict:
     right, lists = printed(corpus), {r["act"]: r for r in map(json.loads, OUT.read_text(encoding="utf-8").splitlines())}
     if right.keys() != lists.keys():
         raise SystemExit("bench/runs/whole/lists.jsonl does not cover the same Acts as the notes")
-    out = {"acts": len(right), "changes": sum(map(len, right.values())), "methods": {}}
+    texts = {ref: "\n".join(p.text for *_, p in runs).replace("’", "'").lower() for place in corpus.parts for ref, runs in corpus.wordings(place).items()}
+    wrong = {a: len(set(lists[a]["walk"]) - right[a]) for a in right}
+    worst = max(wrong, key=wrong.get)
+    out = {"acts": len(right), "changes": sum(map(len, right.values())), "walk_wrong": sum(wrong.values()), "worst": [worst, wrong[worst]], "methods": {}}
     for method in (*SEARCHES, "match", "walk"):
-        got = {a: set(mentions(corpus, a) if method == "match" else lists[a][method]) for a in right}
+        got = {a: mentions(texts, a) if method == "match" else set(lists[a][method]) for a in right}
         hit = {a: len(got[a] & right[a]) for a in right}
         out["methods"][method] = {"found": sum(hit.values()), "listed": sum(map(len, got.values())),
                                   "complete": sum(hit[a] == len(right[a]) for a in right), "exact": sum(got[a] == right[a] for a in right)}

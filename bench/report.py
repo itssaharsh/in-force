@@ -10,6 +10,7 @@ from pathlib import Path
 from bench.harness.corpus import load
 from bench.harness.llm import Client
 from bench.harness.run import SETS, rows
+from bench.whole import score as count_lists
 from inforce.extract import FORMAT, MODEL, SYSTEM
 from inforce.plan import Planner, part_titles
 from inforce.read_all import CORPUS, source_text
@@ -104,6 +105,18 @@ def linked(t: dict) -> str:
             f"a difference of {pct(gap[0], '+')} points (95% interval {pct(gap[1], '+')} to {pct(gap[2], '+')})")
 
 
+LISTS = {"strong": "Strong RAG", "period": "Strong RAG + date filter, repaired", "graph": "Graph, as in both tests", "match": "Text match on the Act's name", "walk": "**Graph, walked back from the Act**"}
+
+
+def whole(t: dict) -> str:
+    """The lists of what each Act changed, counted by bench/whole.py."""
+    lines = ["| Method | Changes found | Right, of those it listed | Complete lists | Complete, with nothing extra |", "|---|---|---|---|---|"]
+    for m, name in LISTS.items():
+        r = t["methods"][m]
+        lines.append(f"| {name} | {r['found']:,} of {t['changes']:,} ({100 * r['found'] / t['changes']:.0f}%) | {r['found']:,} of {r['listed']:,} ({100 * r['found'] / r['listed']:.0f}%) | {r['complete']} of {t['acts']} | {r['exact']} of {t['acts']} |")
+    return "\n".join(lines)
+
+
 def example(e: dict) -> str:
     """The page's first saved answer, its first paragraph, and the path to the wording it rests on."""
     row = e["picture"]["rows"][0]
@@ -130,7 +143,11 @@ if __name__ == "__main__":
     parts["example"] = example(json.loads((ROOT / "web" / "data" / "examples.json").read_text(encoding="utf-8"))[0])
     ours = json.loads((ROOT / "bench" / "runs" / "second" / "table.json").read_text())
     parts["own"], parts["linked"] = own(ours), linked(ours)
+    lists = count_lists()
+    share = {m: f"{100 * r['found'] / lists['changes']:.0f}%" for m, r in lists["methods"].items()}
+    parts["whole"], parts["acts"], parts["wrong"] = whole(lists), str(lists["acts"]), f"{lists['worst'][1]} of the {lists['walk_wrong']}"
+    parts["lists"] = f"search's passages cover {share['strong']} of the changes and a walk from the Act lists {share['walk']}"
     for file in ("README.md", "docs/GTM.md"):
         write(ROOT / file, parts)
-    (ROOT / "web" / "data" / "results.json").write_text(json.dumps({**table, "own": ours}, indent=1), encoding="utf-8")
+    (ROOT / "web" / "data" / "results.json").write_text(json.dumps({**table, "own": ours, "lists": lists}, indent=1), encoding="utf-8")
     print(parts["build"])

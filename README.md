@@ -17,7 +17,7 @@
 
 <!-- rival -->The best method without the graph is Strong RAG + date filter, at 87.6%. Against it the graph's difference is -2.2 points (95% interval -5.1 to +0.9).<!-- /rival --> So on this benchmark the gain comes from knowing which Part and which date a question is about, and the graph's links add nothing that shows. Its questions name the Part, or a section in it, in <!-- named -->518 of 547<!-- /named --> cases, which is all a filter needs.
 
-**Where the graph is ahead:** questions such as what one Act changed in another, or how a section has read over time. On [a second test](#a-second-test-which-we-wrote) of such questions, which we wrote ourselves and sealed before any method ran, <!-- linked -->the graph gets 85.6% of 118 questions and the better date filter 76.3%, a difference of +9.3 points (95% interval +2.5 to +16.1)<!-- /linked -->.
+**Where the graph is ahead:** questions such as what one Act changed in another, or how a section has read over time. On [a second test](#a-second-test-which-we-wrote) of such questions, which we wrote ourselves and sealed before any method ran, <!-- linked -->the graph gets 85.6% of 118 questions and the better date filter 76.3%, a difference of +9.3 points (95% interval +2.5 to +16.1)<!-- /linked -->. Asked for everything one Act changed, <!-- lists -->search's passages cover 37% of the changes and a walk from the Act lists 99%<!-- /lists --> ([how we counted](#what-did-this-act-change)).
 
 ```
 make eval
@@ -128,6 +128,26 @@ We had said before the run that a gain would count only if its whole 95% interva
 
 **Give this less weight than the first table.** We wrote the questions and chose the kinds, and three of them are like questions we had improved the graph on. The graph also gets more from the question parser than the date filter does, so its lead is not due to links alone. The [protocol](bench/PROTOCOL.md) has the rules, set before the run.
 
+## What did this Act change?
+
+The answer to that is a list, and a list with gaps is a wrong answer. So for each of the <!-- acts -->119<!-- /acts --> Acts and orders that changed two or more provisions held here, we counted how much of the list each method can see. The right list comes from the notes printed in the Acts, read by a regular expression. No model judges it. A search is credited with every provision it sends to the model.
+
+<!-- whole -->
+| Method | Changes found | Right, of those it listed | Complete lists | Complete, with nothing extra |
+|---|---|---|---|---|
+| Strong RAG | 527 of 1,433 (37%) | 527 of 1,718 (31%) | 57 of 119 | 1 of 119 |
+| Strong RAG + date filter, repaired | 533 of 1,433 (37%) | 533 of 1,704 (31%) | 58 of 119 | 1 of 119 |
+| Graph, as in both tests | 305 of 1,433 (21%) | 305 of 1,470 (21%) | 28 of 119 | 1 of 119 |
+| Text match on the Act's name | 1,433 of 1,433 (100%) | 1,433 of 1,554 (92%) | 119 of 119 | 85 of 119 |
+| **Graph, walked back from the Act** | 1,412 of 1,433 (99%) | 1,412 of 1,530 (92%) | 106 of 119 | 93 of 119 |
+<!-- /whole -->
+
+**What this does not show.** The graph as it ran in both tests is the worst here, because it did not have this walk. We wrote the walk after scoring them, and only the site uses it. A plain match on the Act's full name finds every change too, since the right list is made from the same notes. The graph was built from those notes as well, so its score says that little was lost in reading them.
+
+What it does show is that nearest-text search cannot answer this kind of question: no passage holds the list, and only some of the passages fit. It takes an exact lookup. The graph is one, and each step also gives the date, what was done, and the wording before and after. Its wrong entries are mostly one mistake: <!-- wrong -->94 of the 118<!-- /wrong --> are notes on when parts of the Localism Act came into force, which the model read as changes.
+
+[Rule and code](bench/whole.py), [recorded lists](bench/runs/whole/lists.jsonl).
+
 ## The benchmark
 
 [VersionQA-Legal](https://huggingface.co/datasets/VersionRAG/VersionQA-Legal) from the [VersionRAG paper](https://arxiv.org/abs/2510.08109): 547 questions, the `test` split, over 355 dated versions of 96 Parts of five UK Acts, with reference answers. We did not write or change any of it, and it is downloaded at a pinned revision with a checksum.
@@ -142,7 +162,7 @@ We had said before the run that a gain would count only if its whole 95% interva
 
 | Part | State |
 |---|---|
-| Answers on the site | live: HydraDB on one server in Mumbai, with a limit of 10 questions an hour per visitor and $1 a day in total. The three example questions are saved answers from the same system. When its first search finds no answer, the site looks once more, in places the model suggests. The benchmark was run without that second look |
+| Answers on the site | live: HydraDB on one server in Mumbai, with a limit of 10 questions an hour per visitor and $1 a day in total. The three example questions are saved answers from the same system. The site does two things that the benchmark runs did not. When a question names an amending Act, it walks the graph from that Act to every provision it changed. When its first search finds no answer, it looks once more, in places the model suggests |
 | Library | five Acts: Equality Act 2010, Income Tax (Earnings and Pensions) Act 2003, Finance Act 2003, Data Protection Act 2018, Localism Act 2011, in the 96 Parts and 355 versions the benchmark holds. Some Parts are missing, such as stamp duty land tax (Part 4 of the Finance Act 2003) |
 | Timelines and changes | computed from the Acts' text, not written by a model |
 | Amending Acts, references and definitions | read from the Acts' own notes and text by a model, once, when the graph is built |

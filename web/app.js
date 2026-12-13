@@ -240,6 +240,14 @@ function results(t) {
     const o = t.own, f = o.methods.period.accuracy > o.methods.dated.accuracy ? "period" : "dated", g = o.methods[f].graph_minus;
     box.append(el("h3", {}, `A second test, with ${o.questions} questions we wrote`), el("p", { className: "lead" }, `The public test names the Part or the section in nearly every question. Ours also ask what one Act changed in another, or how a section has read over time. We fixed the questions and answers before any method ran. In Force got ${pct(o.methods.graph.accuracy)}, search with a date filter ${pct(o.methods[f].accuracy)} and search alone ${pct(o.methods.strong.accuracy)}. The lead over the date filter is ${pts(g[0])} points (95% range ${pts(g[1])} to ${pts(g[2])}). Give it less weight than the public test, because we chose the questions.`));
   }
+  if (t.lists) {
+    const l = t.lists, share = k => Math.round(100 * l.methods[k].found / l.changes), bar = (name, k, cls = "") => {
+      const track = el("div", { className: "track" }, el("i"), el("b", {}, share(k) + "%")); track.style.setProperty("--v", share(k));
+      return el("tr", { className: cls }, el("th", { scope: "row" }, name), el("td", {}, track), el("td", {}, `${l.methods[k].complete} of ${l.acts}`));
+    };
+    box.append(el("h3", {}, "Everything one Act changed"), el("p", { className: "lead" }, `A list with gaps is a wrong answer. We took the ${l.acts} Acts and orders that changed two or more sections held here, ${l.changes.toLocaleString("en-GB")} changes in all, and counted how many of them each method can see. Search sends the closest passages, and no passage holds the list. The graph goes back from the Act to each section it changed. This is the walk the site uses. It was written after the two tests above, and an exact match on the Act's name would find the sections too.`),
+      el("table", { className: "bars-table lists" }, el("thead", {}, el("tr", {}, ...["Method", "Changes found", "Complete lists"].map(h => el("th", { scope: "col" }, h)))), el("tbody", {}, bar("In Force, from the Act", "walk", "graph"), bar("Search: keywords, vectors and a reranker", "strong"), bar("Search with a date filter", "period"), bar("In Force as in the tests above", "graph"))));
+  }
   $("#results").hidden = false;
 }
 
