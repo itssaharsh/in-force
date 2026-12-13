@@ -25,20 +25,20 @@ from bench.harness.methods import Library, prompt
 
 from .act import amending, blocks, changed_by, instruments
 from .build import connect
+from .dates import by_notes, dated, stepping
 from .plan import MODEL, Plan
 from .query import late
 from .read_all import CORPUS
 
-DAILY_USD, PER_HOUR, LONGEST = 1.00, 10, 400
+DAILY_USD, PER_HOUR, LONGEST = 2.00, 10, 400
 asked: dict[str, deque] = defaultdict(deque)
-NOTHING = re.compile(r"\W*The sources (?:do not|don't) (?:contain|include|give|state|say)\b")
-ELSEWHERE = """A search of a library of UK Acts found no answer to a question. Say where in the library the answer should be.
+LOOK = """Say where in a library of UK Acts the answer to a question is. You may use what you know of the Acts to choose, but only what is listed here counts.
 
-The library:
+What the library holds, Part by Part:
 {library}
 
-parts: up to three Parts most likely to hold the answer.
-provisions: up to three sections or schedule paragraphs most likely to hold it, as "<Act>, section 12A" or "<Act>, Schedule 3 paragraph 4". Leave it empty if you are not sure."""
+provisions: the sections or schedule paragraphs whose text should answer the question, the most likely first, at most three, as "<Act>, section 12A" or "<Act>, Schedule 3 paragraph 4". Leave it empty if nothing listed fits, or if the question is about a whole Part or Act."""
+FOUND = {"type": "object", "additionalProperties": False, "required": ["provisions"], "properties": {"provisions": {"type": "array", "items": {"type": "string"}}}}
 
 
 def too_many(visitor: str, now: float) -> bool:
@@ -71,52 +71,58 @@ async def picture(library: Library, reply: str, sources: list[str], path: list[d
     named = [refs.get(sources[n - 1].split("\n", 1)[0].split("] ", 1)[1].split(": ", 1)[0]) for n in cited if 0 < n <= len(sources)]
     walked = [s["from"] for s in path if s["kind"] in ("text", "change")]
     show = [r for r in dict.fromkeys([*filter(None, named), *([] if any(named) else walked)]) if not r.endswith("opening text")][:4]
-    rows = await asyncio.gather(*(library.graph.life(r) for r in show))
-    changed = [s["date"] for s in path if s["kind"] == "change" and show and s["from"] == show[0]]
+    printed = await asyncio.gather(*(library.graph.life(r) for r in show))
+    rows = [by_notes(r) for r in printed]
+    changed = max((s["date"] for s in path if s["kind"] == "change" and show and s["from"] == show[0]), default=None)
     change = not date and bool(changed)
-    date = date or max(changed, default=None)
-    return {"date": date, "change": change, "rows": [{**r, "late": late(r["wordings"], date)} for r in rows]}
+    if change:
+        date = next((w["from"] for w in rows[0]["wordings"] if w["printed"] == changed), changed)
+    return {"date": date, "change": change, "rows": [{**r, "late": late(p["wordings"], date), "stepping": stepping(r, date)} for r, p in zip(rows, printed)]}
 
 
-def elsewhere(library: Library, client: Client, question: str, plan: Plan) -> tuple[Plan, float] | None:
-    """Where else to look when the first search found no answer: the model may use what it knows of the Acts to pick a
-    place, and only places the library holds count. The answer still has to come from their text."""
-    places = library.planner
-    form = {"type": "object", "additionalProperties": False, "required": ["parts", "provisions"], "properties": {
-        "parts": {"type": "array", "items": {"type": "string", "enum": list(places.titles)}}, "provisions": {"type": "array", "items": {"type": "string"}}}}
-    row = client.ask(model=MODEL, system=ELSEWHERE.format(library="\n".join(f"{k}: {v}" if v else k for k, v in places.titles.items())), user=question, schema=form, effort="low", max_tokens=2000)
+def contents(library: Library) -> str:
+    """The title of every section and paragraph held."""
+    lines = []
+    for place, title in library.titles.items():
+        held = {ref: p.title for date in library.corpus.dates(place) for ref, p in library.corpus.parts[place][date].items()}
+        lines += [f"{place}: {title}", *(f"- {ref.split(', ', 1)[1]}: {name[:90]}" for ref, name in held.items())]
+    return "\n".join(lines)
+
+
+def look(library: Library, client: Client, question: str) -> tuple[tuple[str, ...], dict]:
+    """Where the answer should be, by the titles. Search alone misses a section whose words the question does not use."""
+    row = client.ask(model=MODEL, system=LOOK.format(library=contents(library)), user=question, schema=FOUND, effort="low", max_tokens=2000)
     try:
-        d = json.loads(row["text"])
+        return tuple(r for r in dict.fromkeys(json.loads(row["text"])["provisions"]) if r in library.corpus.by_ref)[:3], row
     except json.JSONDecodeError:
-        return None
-    refs = tuple(r for r in dict.fromkeys(d["provisions"]) if r in places.refs)[:4]
-    parts = tuple(dict.fromkeys([*(places.refs[r] for r in refs), *d["parts"]]))[:4]
-    return (replace(plan, parts=parts, provisions=refs), row["usd"]) if parts else None
+        return (), row
 
 
 async def answer(library: Library, client: Client, question: str, method: str = "graph") -> dict:
-    start = time.perf_counter()
+    """`method` is one of the benchmark's. Only "graph" gets what the site adds: the look through the titles, the walk
+    from an Act, and the notes' dates."""
+    start, walks = time.perf_counter(), method == "graph"
     library.planner.client = client
-    plan, planned = await asyncio.to_thread(library.planner.plan, question) if method == "graph" else (None, None)
-    known = await instruments(library.graph.graph) if plan else {}
+    (plan, planned), (titled, looked) = await asyncio.gather(
+        asyncio.to_thread(library.planner.plan, question) if method != "strong" else asyncio.sleep(0, (None, None)),
+        asyncio.to_thread(look, library, client, question) if walks else asyncio.sleep(0, ((), None)))
+    if titled and not plan.provisions:
+        plan = replace(plan, provisions=titled)
+    when = plan and (plan.date or plan.end or time.strftime("%Y-%m-%d", time.gmtime()))
+    known = await instruments(library.graph.graph) if walks else {}
     act = amending(question, known, {t.split(", ")[0] for t in library.titles}) if known else None
     changed = await changed_by(library.graph, known[act], plan) if act else []
     fan = {"name": act, "rows": changed} if len(changed) > 1 and "changes" in plan.needs else None
     sources, path = [], []
     if not fan:             # with the whole list in hand, other passages would only add changes that other Acts made
         sources, path, _ = await library.sources(method, question, plan)
+        sources = await dated(library.graph, sources, when) if walks else sources
     if changed:
         sources = first(blocks(act, changed, plan.acts), sources)
     found = time.perf_counter() - start
     reply = await asyncio.to_thread(lambda: client.ask(**prompt(question, sources)))
-    usd = reply["usd"] + (planned["usd"] if planned else 0)
-    if plan and NOTHING.match(reply["text"]) and (other := await asyncio.to_thread(elsewhere, library, client, question, plan)):
-        wider, steps, _ = await library.sources(method, question, other[0])
-        second = await asyncio.to_thread(lambda: client.ask(**prompt(question, wider)))
-        usd += other[1] + second["usd"]
-        if not NOTHING.match(second["text"]):
-            reply, sources, path = second, wider, steps
-    drawn = await picture(library, reply["text"], sources, path, plan.date) if plan and not fan else None
+    usd = sum(r["usd"] for r in (reply, planned, looked) if r)
+    drawn = await picture(library, reply["text"], sources, path, plan.date) if walks and not fan else None
     return {"question": question, "answer": reply["text"], "sources": sources, "path": path, "picture": drawn, "usd": usd,
             "act": fan,
             "seconds": round(time.perf_counter() - start, 2), "seconds_to_find": round(found, 2)}

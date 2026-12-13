@@ -148,6 +148,9 @@ if __name__ == "__main__":
     parts["whole"], parts["acts"], parts["wrong"] = whole(lists), str(lists["acts"]), f"{lists['own']} of the {lists['walk_wrong']}"
     parts["missed"] = f"{100 - 100 * max(lists['methods'][m]['found'] for m in ('strong_room', 'period_room')) / lists['changes']:.0f}%"
     parts["lists"] = f"search finds {max(share['strong_room'], share['period_room'])} of the changes even with room for the whole list, and a walk from the Act, added after both tests, finds {share['walk']}"
+    n, checked = (json.loads((ROOT / "bench" / "dates" / f"{f}.json").read_text(encoding="utf-8")) for f in ("count", "check"))
+    parts["dates"] = (f"That is so for {n['law_before_printed']} of the {n['with_a_dated_note']} changes whose note gives a date, by {n['median_days']} days at the median. The site moves {n['moved_by_the_site']} of them to the day in the note. "
+                      f"Claude Opus 5.5 checked {len(checked)} of those, drawn at random: the date matched the note in {sum(c['dates_in_notes'] for c in checked)}, and {sum(c['unexplained'] for c in checked)} text held a change its notes left undated.")
     for file in ("README.md", "docs/GTM.md"):
         write(ROOT / file, parts)
     (ROOT / "web" / "data" / "results.json").write_text(json.dumps({**table, "own": ours, "lists": lists}, indent=1), encoding="utf-8")

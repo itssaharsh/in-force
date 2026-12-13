@@ -159,11 +159,13 @@ class GraphSearch:
         """Every wording a provision has had and the Acts that made each one, for the page to draw."""
         dates = self.corpus.dates(self.corpus.by_ref[ref])
         seen = {w["name"]: w for w in await asyncio.gather(*(self.wording(ref, d) for d in dates)) if w}
-        wordings, before = [], ""
+        wordings, before, named = [], "", set()
         for name, w in seen.items():
-            new = [a for a in (await self.linked(name))[0] if before < (a.get("date") or "") <= w["from"]]
-            wordings.append({"from": w["from"], "until": w.get("until"), "starts": w.get("starts"), "repealed": bool(w.get("repealed")), "title": w["title"], "text": w["text"], "made_by": new if before else []})
-            before = w["from"]
+            notes = (await self.linked(name))[0]
+            new = [a for a in notes if before < (a.get("date") or "") <= w["from"]]
+            undated = sorted({a["by"] for a in notes if not a.get("date")} - named)      # changed it too, on a day its note does not give
+            wordings.append({"from": w["from"], "until": w.get("until"), "starts": w.get("starts"), "repealed": bool(w.get("repealed")), "title": w["title"], "text": w["text"], "made_by": new if before else [], "undated": undated if before else []})
+            before, named = w["from"], named | {a["by"] for a in notes}
         return {"ref": ref, "versions": dates, "wordings": wordings}
 
     def history(self, place: str, dates: list[str], changed: list[dict], found: Found) -> None:

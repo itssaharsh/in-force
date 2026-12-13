@@ -33,7 +33,7 @@ From public contract notices, and for Rushcliffe its reply to a freedom of infor
 **£40 a user a month**, £480 a year, as an addition to those libraries and not a replacement.
 
 - **What it has to save:** 17 minutes a month of a trainee or paralegal, at the courts' [guideline rate](https://www.gov.uk/guidance/solicitors-guideline-hourly-rates) of £142 an hour outside London, or 8 minutes of a senior solicitor at £295.
-- **What it costs us:** <!-- cost -->$0.0018<!-- /cost --> of model calls per question, measured on the benchmark. The site makes up to two more calls when its first search finds no answer. An adviser asking 20 questions a working day costs us under £1 a month in model calls.
+- **What it costs us:** <!-- cost -->$0.0018<!-- /cost --> of model calls per question, measured on the benchmark. The site also reads the list of section titles for each question, which brings an answer to under $0.01. An adviser asking 20 questions a working day costs us under £4 a month in model calls.
 
 ## What else is out there
 

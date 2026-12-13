@@ -4,6 +4,8 @@
 
 <!-- claim -->On 547 questions from a public benchmark it answers **85.4%** correctly. Strong RAG over the same text, with the same model, answers **65.4%**. Give that search our question parser and a date filter, and it answers **87.6%**.<!-- /claim -->
 
+Asked for everything one Act changed, <!-- lists -->search finds 57% of the changes even with room for the whole list, and a walk from the Act, added after both tests, finds 99%<!-- /lists -->. A plain match on the Act's exact name finds them all too ([how we counted](#what-did-this-act-change)).
+
 <!-- results -->
 | Method | Right | 95% interval | Graph is ahead by | Cost per 1,000 questions | Median time | 95th percentile |
 |---|---|---|---|---|---|---|
@@ -17,8 +19,7 @@
 
 <!-- rival -->The best method without the graph is Strong RAG + date filter, at 87.6%. Against it the graph's difference is -2.2 points (95% interval -5.1 to +0.9).<!-- /rival --> So on this benchmark the gain seems to come from knowing which Part and which date a question is about, and the graph's links add nothing that shows. Its questions name the Part, or a section in it, in <!-- named -->518 of 547<!-- /named --> cases, which is all a filter needs.
 
-**Where the graph is ahead:** questions such as what one Act changed in another, or what the law on a subject was on a date, with no section named. On [a second test](#a-second-test-which-we-wrote) of such questions, which we wrote ourselves and sealed before any method ran, <!-- linked -->the graph gets 85.6% of 118 questions and the better date filter 76.3%, a difference of +9.3 points (95% interval +2.5 to +16.1)<!-- /linked -->. Asked for everything one Act changed, <!-- lists -->search finds 57% of the changes even with room for the whole list, and a walk from the Act, added after both tests, finds 99%<!-- /lists --> ([how we counted](#what-did-this-act-change)).
-
+**Where the graph is ahead:** questions such as what one Act changed in another, or what the law on a subject was on a date, with no section named. On [a second test](#a-second-test-which-we-wrote) of such questions, which we wrote ourselves and sealed before any method ran, <!-- linked -->the graph gets 85.6% of 118 questions and the better date filter 76.3%, a difference of +9.3 points (95% interval +2.5 to +16.1)<!-- /linked -->.
 ```
 make eval
 ```
@@ -32,7 +33,7 @@ recomputes every result on this page from the recorded runs, with no key and no 
 <!-- example -->
 > **Could a company with £50 million of gross assets grant EMI options under Schedule 5 to ITEPA 2003 on 5 April 2026?**
 >
-> No. On 5 April 2026, a company with £50 million of gross assets would not meet the gross assets requirement, so it could not grant EMI options under Schedule 5 ITEPA 2003.
+> No. On 5 April 2026, a company with £50 million of gross assets could not grant qualifying EMI options under Schedule 5.
 
 ```
 Income Tax (Earnings and Pensions) Act 2003, Schedule 5 paragraph 12
@@ -162,11 +163,14 @@ What it does show is that nearest-text search is the wrong tool for this kind of
 - **No tuning on the test.** Settings were chosen on 130 development questions of our own, then frozen in a commit. Each method ran on the test once. The repaired date filter is the only one of the six written after the freeze, before any test answer had been scored. [PROTOCOL.md](bench/PROTOCOL.md) lists the rules and every choice made along the way; [INTEGRITY.md](bench/INTEGRITY.md) is the report of the tool that locked the data and logged every edit and command.
 - **Limits:** the judge, the answering model and the author of the reference answers are all Claude models. That cannot favour one method over another here, but it may lift every score.
 
+**Next to the paper's own system.** VersionRAG also keeps versions in a graph. The paper gives it 67.6% to 74.8% on these questions, with four other models and another judge, so those numbers do not compare with ours. On its software questions the authors found that a filter with no graph does as well as their graph (85.5% against 86.1%), which agrees with our tie. What we add: each section's wording as a dated node that can be read as of a day, links from a wording to the Act that changed it, walked both ways, a date filter as a rival on the legal questions, and a second set of questions that mostly do not name the section.
+
 ## What's real
 
 | Part | State |
 |---|---|
-| Answers on the site | live: HydraDB on one server in Mumbai, with a limit of 10 questions an hour per visitor and $1 a day in total. The three example questions are saved answers from the same system. The site does two things that the benchmark runs did not. When a question names an amending Act, it walks the graph from that Act to every provision it changed. When its first search finds no answer, it looks once more, in places the model suggests |
+| Answers on the site | live: HydraDB on one server in Mumbai, with a limit of 10 questions an hour per visitor and $2 a day in total. The four example questions are saved answers from the same system. The site does three things that the benchmark runs did not. It reads the list of section titles to choose where to look. When a question names an amending Act, it walks the graph from that Act to every provision it changed. And it takes the day of a change from the Act's own note, as the next row explains |
+| Dates of changes | the benchmark holds each Part on some dates only, so a change can be law long before the first version that prints it. <!-- dates -->That is so for 515 of the 829 changes whose note gives a date, by 840 days at the median. The site moves 419 of them to the day in the note. Claude Opus 5.5 checked 60 of those, drawn at random: the date matched the note in 60, and 1 text held a change its notes left undated.<!-- /dates --> Where a text also holds a change with no date, the site says that it changed in steps. Every benchmarked method uses the versions' dates. [Code and check](bench/dates.py) |
 | Library | five Acts: Equality Act 2010, Income Tax (Earnings and Pensions) Act 2003, Finance Act 2003, Data Protection Act 2018, Localism Act 2011, in the 96 Parts and 355 versions the benchmark holds. Some Parts are missing, such as stamp duty land tax (Part 4 of the Finance Act 2003) |
 | Timelines and changes | computed from the Acts' text, not written by a model |
 | Amending Acts, references and definitions | read from the Acts' own notes and text by a model, once, when the graph is built |

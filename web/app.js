@@ -137,31 +137,33 @@ function since(p) {
   if (!on) return null;
   const at = row.wordings.indexOf(on), next = row.wordings[at + 1], name = short(row.ref)[0];
   const box = (cls, head, small) => el("div", { className: "since " + cls }, el("i"), el("div", {}, head, el("small", {}, small)));
-  const late = p.rows.find(r => r.late);
+  const late = p.rows.find(r => r.late), steps = p.rows.find(r => r.stepping);
   if (p.date > today) return box("warn", `${day(p.date)} has not come yet`, `This is the latest wording held here, up to the version dated ${day(row.versions.at(-1))}. Check again nearer the date.`);
   if (early(on, when(p))) return box("warn", `${name} was printed but not yet law on this date`, `It came into force on ${day(on.starts)}.`);
-  if (late) return box("warn", `Check ${short(late.ref)[0].replace(/^S/, "s")} again for this date`, `The ${late.late.by} changed it on ${day(late.late.date)}. The first version held here that shows it is dated ${day(late.late.shown_from)}.`);
+  if (steps) return box("warn", `${short(steps.ref)[0]} was being changed in steps on this date`, `The ${steps.stepping.by} changed it from ${day(steps.stepping.date)}. The first wording held here with every change in it applies from ${day(steps.stepping.whole_from)}.`);
+  if (late) return box("", `${short(late.ref)[0]} is dated from the Act's own note`, `The ${late.late.by} changed it on ${day(late.late.date)}. The first version held here that prints the new words is dated ${day(late.late.shown_from)}.`);
   if (next) return box("", `Changed since: ${name.replace(/^S/, "s")} has new wording from ${day(next.from)}`, next.made_by.length ? `Made by the ${next.made_by.at(-1).by}` : "See it in the timeline");
   return box("same", `${name} still reads this way`, `No later wording up to the version dated ${day(row.versions.at(-1))}`);
 }
 
 function show(data) {
   shown = data;
-  const d = mode === "strong" && data.strong ? data.strong : data, box = $("#answer");
+  const d = mode !== "graph" && data[mode] ? data[mode] : data, box = $("#answer");
   const none = missing(d), text = none ? "Not in the law held here. Ask about one of these five Acts, and give the date that matters." : dated(d.answer.trim().replace(/^\**(?:short )?answer:?\**:?\s*/i, "")), cut = text.match(/^\**((?:Yes|No)\.)\**\s+()/) || text.match(/^(.{12,150}?[.!?:])(?=\s|$|\s*\[)\s*((?:\[\d[\d, ]*\]\s*)*)/);
   const head = cut ? cut[1] : "", rest = cut ? cut[2] + text.slice(cut[0].length) : text;
   const s = !none && mode === "graph" && since(data.picture);
   box.innerHTML = (head ? `<h2${head.length < 5 ? ' class="verdict"' : ""}>${inline(head).replace(/<\/?strong>/g, "").replace(/:$/, "")}</h2>` : "") + `<div class="body">${prose(rest)}</div>`;
   const body = $(".body", box); if (s) body.before(s);
+  if (data.gloss) body.before(el("p", { className: "gloss" }, data.gloss));
   body.classList.add("more");
   if (body.scrollHeight < body.clientHeight + 60) body.classList.remove("more");
   else { const b = el("button", { className: "open" }, "Read the whole answer"); b.onclick = () => { body.classList.remove("more"); b.remove(); }; box.append(b); }
-  box.append(el("p", { className: "took" }, `${d.sources.length} sources read in ${d.seconds.toFixed(1)} seconds, for $${d.usd.toFixed(4)}`));
+  box.append(el("p", { className: "took" }, `${data.saved ? `Saved answer from ${day(data.saved)}: ` : ""}${d.sources.length} sources read in ${d.seconds.toFixed(1)} seconds, for $${d.usd.toFixed(4)}`));
   $(".toggle").hidden = !data.strong;
   document.querySelectorAll(".toggle button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === mode));
   $(".time").classList.toggle("fanned", mode === "graph" && !!data.act); $(".time").classList.toggle("empty", none);
   if (none) held();
-  else if (mode !== "graph") { draw(null); $("#path").replaceChildren(el("li", {}, el("b", {}, data.act ? "Search returns passages. It has no list of what an Act changed." : "Search returns passages. There are no dates to walk."))); }
+  else if (mode !== "graph") { draw(null); $("#path").replaceChildren(el("li", {}, el("b", {}, data.act ? "Search returns passages. It has no list of what an Act changed." : mode === "dated" ? "The filter keeps the versions in force on the date, then searches them." : "Search returns passages. There are no dates to walk."))); }
   else if (data.act) fan(data.act); else { draw(data.picture); chain(data); }
   $("#sources").hidden = false;
   const cited = new Set([...d.answer.matchAll(/\[(\d+(?:,\s*\d+)*)\]/g)].flatMap(m => m[1].split(",").map(Number)));
@@ -207,7 +209,7 @@ function marked(words) {
 function read(row, w, jump = true) {
   const at = row.wordings.indexOf(w), a = at ? (jump || at + 1 === row.wordings.length ? row.wordings[at - 1] : w) : w, b = row.wordings[row.wordings.indexOf(a) + 1], name = short(row.ref)[0];
   const words = b ? compare(law(a.text), law(b.text)) : [[[law(a.text), false]], []];
-  const fill = (box, v, t) => { box.hidden = !v; if (v) box.replaceChildren(el("h3", {}, v.until ? `${day(v.from)} to ${day(v.until)}` : `From ${day(v.from)}`), el("p", {}, name), el("div", { className: "law", tabIndex: 0 }, ...marked(t))); };
+  const fill = (box, v, t) => { box.hidden = !v; if (v) box.replaceChildren(el("h3", {}, row.notes ? `As printed on ${day(v.from)}` : v.until ? `${day(v.from)} to ${day(v.until)}` : `From ${day(v.from)}`), el("p", {}, name), el("div", { className: "law", tabIndex: 0 }, ...marked(t))); };
   fill($("#then"), a, words[0]); fill($("#now"), b, words[1]);
   $("#read").hidden = false; $("#read").classList.toggle("one", !b);
   if (jump) $("#read").scrollIntoView({ block: "nearest" });
@@ -215,14 +217,15 @@ function read(row, w, jump = true) {
 
 /* ---------- the benchmark, drawn from the scorer's own file ---------- */
 
-const NAMES = { graph: "In Force: search plus the graph", period: "Search with a date filter", dated: "Search with a date filter", strong: "Search: keywords, vectors and a reranker", naive: "Plain vector search", noedges: "In Force with its links cut" };
-const KINDS = { "Content Retrieval": "What a section says", "Content Retrieval Complex": "What a section says, harder", "Version-Specific Content Retrieval": "What it said in one version", "Version Listing & Inquiry": "Which versions exist", "Change Retrieval (i)": "What changed, type i", "Change Retrieval (e)": "What changed, type e" };
+const NAMES = { graph: "In Force: search plus the graph", period: "Search with a date filter", dated: "Search with a date filter", strong: "Search: keywords, meaning, then re-ranked", naive: "Plain vector search", noedges: "In Force with its links cut" };
+const KINDS = { "Content Retrieval": "What a section says", "Content Retrieval Complex": "What a section says, harder", "Version-Specific Content Retrieval": "What it said in one version", "Version Listing & Inquiry": "Which versions exist", "Change Retrieval (i)": "When a change first appeared", "Change Retrieval (e)": "A change that a note records" };
 const pct = v => (100 * v).toFixed(1) + "%", pts = v => (100 * v).toFixed(1).replace("-", "−");
 function results(t) {
   const m = t.methods, gap = m.strong.graph_minus, filter = m.period.accuracy > m.dated.accuracy ? "period" : "dated", near = m[filter].graph_minus, box = $("#table"), order = ["graph", filter, "strong", "naive", "noedges"];
   const tie = near[1] <= 0 && near[2] >= 0, own = t.own && t.own.methods[t.own.methods.period.accuracy > t.own.methods.dated.accuracy ? "period" : "dated"].graph_minus;
-  if (tie && own?.[1] > 0) box.append(el("p", { className: "verdict-line" }, `On this test a date filter does as well as the graph. On a second test, which we wrote, the graph leads by ${Math.round(100 * own[0])} points.`));
-  box.append(el("p", { className: "lead" }, `Right answers on every question of VersionQA-Legal, a public test of UK Acts as they changed. Every method had the same Acts, the same model and the same limit on source text. The thin line is the 95% range.`));
+  const whole = t.lists && (k => Math.round(100 * t.lists.methods[k].found / t.lists.changes));
+  if (tie && own?.[1] > 0 && whole) box.append(el("p", { className: "verdict-line" }, `Search got ${Math.round(100 * m.strong.accuracy)} in 100 right, In Force ${Math.round(100 * m.graph.accuracy)}. Give search the date and it catches up. It still cannot list what an Act changed: it finds ${whole("strong_room")}%, In Force ${whole("walk")}%.`));
+  box.append(el("p", { className: "lead" }, `Right answers on every question of VersionQA-Legal, a public test of UK Acts as they changed. Every method had the same Acts, the same model and the same limit on source text. The thin line shows how far each score could move with other questions like these.`));
   const bars = el("table", { className: "bars-table" }, el("thead", {}, el("tr", {}, ...["Method", "Right", "Cost of 1,000 questions", "Typical wait", "Slowest 5%"].map(h => el("th", { scope: "col" }, h)))));
   const body = el("tbody"); bars.append(body);
   for (const k of order) {
