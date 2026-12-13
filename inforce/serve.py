@@ -106,7 +106,7 @@ async def answer(library: Library, client: Client, question: str, method: str = 
     if not fan:             # with the whole list in hand, other passages would only add changes that other Acts made
         sources, path, _ = await library.sources(method, question, plan)
     if changed:
-        sources = first(blocks(act, changed), sources)
+        sources = first(blocks(act, changed, plan.acts), sources)
     found = time.perf_counter() - start
     reply = await asyncio.to_thread(lambda: client.ask(**prompt(question, sources)))
     usd = reply["usd"] + (planned["usd"] if planned else 0)

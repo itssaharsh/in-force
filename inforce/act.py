@@ -70,8 +70,9 @@ async def changed_by(search: GraphSearch, names: list[str], plan: Plan) -> list[
     return await asyncio.gather(*(row(r) for r in sorted(found, key=lambda r: (corpus.by_ref[r].split(", ")[0], order(r.rsplit(" ", 1)[1])))))
 
 
-def blocks(act: str, rows: list[dict]) -> list[str]:
-    """The whole list as one source, then the text of each change."""
+def blocks(act: str, rows: list[dict], asked: tuple[str, ...] = ()) -> list[str]:
+    """The whole list as one source, then the text of each change. It says so when the Acts asked about have none."""
+    none = [a for a in asked if not any(r["ref"].startswith(f"{a}, ") for r in rows)]
     def line(r: dict) -> str:
         return f"{r['name']}: {r['wordings'][-1]['title']}" if r["wordings"] else r["name"]
 
@@ -84,4 +85,4 @@ def blocks(act: str, rows: list[dict]) -> list[str]:
             before, after = difference(old, new, SIZE)
             what = "; ".join((f"from {n['date']}: " if n["date"] else "") + (n["detail"] or "amended") for n in r["notes"])
             out.append("\n".join([line(r), f"Changed by the {act}, {what}", "The texts are from the versions before and after. Any other difference between them was made by another Act", *([f"Before:\n{before}"] if before else []), *([f"After:\n{after}"] if after else [])]))
-    return ["\n".join([f"Every provision changed by the {act}", f"{len(rows)} in the Parts held here, from the note each one prints", *listed]), *out]
+    return ["\n".join([f"Every provision changed by the {act}", f"{len(rows)} in the Parts held here, from the note each one prints" + (f". The {act} changed nothing in the {' or the '.join(none)} held here" if none else ""), *listed]), *out]
