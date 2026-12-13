@@ -15,7 +15,7 @@ AI makes this worse when it gives the current text without saying so. A Stanford
 
 **Where we start:** advisers on employee share schemes. EMI's limits changed on 6 April 2026, so every grant now needs its date checked against the right text, and the Act is already in the library.
 
-**Two questions it answers.** What did this say on the date that matters to my client? And when a new Act lands, what did it change? For the second, In Force lists every section held here that the Act changed, with the old words beside the new ones. For ITEPA 2003 the Finance Act 2026 comes to 23.
+**Two questions it answers.** What did this say on the date that matters to my client? And when a new Act lands, what did it change? For the second, In Force lists the sections held here that the Act changed, with the old words beside the new ones. For ITEPA 2003 the Finance Act 2026 comes to 23.
 
 ## What organisations pay today
 
@@ -33,7 +33,7 @@ From public contract notices, and for Rushcliffe its reply to a freedom of infor
 **£40 a user a month**, £480 a year, as an addition to those libraries and not a replacement.
 
 - **What it has to save:** 17 minutes a month of a trainee or paralegal, at the courts' [guideline rate](https://www.gov.uk/guidance/solicitors-guideline-hourly-rates) of £142 an hour outside London, or 8 minutes of a senior solicitor at £295.
-- **What it costs us:** <!-- cost -->$0.0018<!-- /cost --> of model calls per question, measured on the benchmark. An adviser asking 20 questions a working day costs us under £1 a month in model calls.
+- **What it costs us:** <!-- cost -->$0.0018<!-- /cost --> of model calls per question, measured on the benchmark. The site makes up to two more calls when its first search finds no answer. An adviser asking 20 questions a working day costs us under £1 a month in model calls.
 
 ## What else is out there
 
