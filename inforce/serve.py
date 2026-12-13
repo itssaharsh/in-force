@@ -22,6 +22,7 @@ from starlette.routing import Route
 from bench.harness.llm import Client, OverBudget
 from bench.harness.methods import Library, prompt
 
+from .act import amending, blocks, changed_by, instruments
 from .build import connect
 from .plan import MODEL, Plan
 from .query import late
@@ -55,6 +56,11 @@ def too_many(visitor: str, now: float) -> bool:
 def today() -> Client:
     """One folder of recorded calls a day, so the client's own cap is the daily cap."""
     return Client("product", store=Path(os.environ["PRODUCT_DATA"]) / time.strftime("%Y-%m-%d", time.gmtime()), cap=DAILY_USD)
+
+
+def first(new: list[str], sources: list[str]) -> list[str]:
+    """Puts sources ahead of numbered ones and counts again from 1."""
+    return [f"[{i}] {s}" for i, s in enumerate([*new, *(s.split("] ", 1)[1] for s in sources)], 1)]
 
 
 async def picture(library: Library, reply: str, sources: list[str], path: list[dict], date: str | None) -> dict:
@@ -92,6 +98,11 @@ async def answer(library: Library, client: Client, question: str, method: str = 
     library.planner.client = client
     plan, planned = await asyncio.to_thread(library.planner.plan, question) if method == "graph" else (None, None)
     sources, path, _ = await library.sources(method, question, plan)
+    known = await instruments(library.graph.graph) if plan else {}
+    act = amending(question, known, {t.split(", ")[0] for t in library.titles}) if known else None
+    changed = await changed_by(library.graph, known[act], plan) if act else []
+    if changed:
+        sources = first(blocks(act, changed), sources)
     found = time.perf_counter() - start
     reply = await asyncio.to_thread(lambda: client.ask(**prompt(question, sources)))
     usd = reply["usd"] + (planned["usd"] if planned else 0)
@@ -101,8 +112,10 @@ async def answer(library: Library, client: Client, question: str, method: str = 
         usd += other[1] + second["usd"]
         if not NOTHING.match(second["text"]):
             reply, sources, path = second, wider, steps
-    drawn = await picture(library, reply["text"], sources, path, plan.date) if plan else None
+    fan = {"name": act, "rows": changed} if len(changed) > 1 and "changes" in plan.needs else None
+    drawn = await picture(library, reply["text"], sources, path, plan.date) if plan and not fan else None
     return {"question": question, "answer": reply["text"], "sources": sources, "path": path, "picture": drawn, "usd": usd,
+            "act": fan,
             "seconds": round(time.perf_counter() - start, 2), "seconds_to_find": round(found, 2)}
 
 

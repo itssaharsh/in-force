@@ -18,6 +18,13 @@ function asked(question, date) {
   if (last && !new RegExp(`\\b${D}(st|nd|rd|th)?\\b`).test(question)) return { top: month, big: Y, low: "at month end", label: `${month} ${Y}`, wide: true };
   return { top: month, big: String(+D), low: Y, label: date === today ? "Today" : day(date) };
 }
+/* The calendar page: what it says, and how far along the panel it hangs. */
+function leaf(on, x) {
+  const cal = $("#calendar");
+  $("b", cal).textContent = on.top; $("strong", cal).textContent = on.big; $("i", cal).textContent = on.low; cal.classList.toggle("wide", !!on.wide);
+  cal.style.setProperty("--x", Math.max(innerWidth < 640 ? 15 : 10, Math.min(90, x)));
+  cal.classList.remove("turn"); void cal.offsetWidth; cal.classList.add("turn");
+}
 const dead = w => w.repealed, early = (w, d) => w.starts && d < w.starts;
 
 function draw(p) {
@@ -49,10 +56,30 @@ function draw(p) {
     rows.append(el("div", { className: "row" }, el("h2", {}, el("b", {}, name), ` ${row.wordings.at(-1).title}`, p.rows.some(r => short(r.ref)[1] !== act) ? ` (${act})` : ""), bars));
   }
   box.append(axis, rows);
-  const on = asked(shown.question, date);
-  $("b", cal).textContent = on.top; $("strong", cal).textContent = on.big; $("i", cal).textContent = on.low; cal.classList.toggle("wide", !!on.wide);
-  cal.style.setProperty("--x", Math.max(innerWidth < 640 ? 15 : 10, Math.min(90, x(date))));
-  cal.classList.remove("turn"); void cal.offsetWidth; cal.classList.add("turn");
+  leaf(asked(shown.question, date), x(date));
+}
+
+/* ---------- one Act and everything it changed, walked backwards in the graph ---------- */
+
+const brief = d => new Date(d + "T00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const count = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+function fan(a) {
+  const dates = a.rows.flatMap(r => r.notes.map(n => n.date).filter(Boolean)), many = new Set(a.rows.map(r => short(r.ref)[1])).size > 1, SHOWN = 8;
+  const most = [...new Set(dates)].sort((x, y) => dates.filter(d => d === y).length - dates.filter(d => d === x).length)[0];
+  const list = el("ol", { className: "fan" });
+  a.rows.forEach((r, i) => {
+    const [name, act] = short(r.ref), when = [...new Set(r.notes.map(n => n.date).filter(Boolean))], w = r.wordings.at(-1);
+    const b = el("button", { type: "button" }, el("span", {}, el("b", {}, name), w ? ` ${law(w.title)}` : ""), el("time", {}, when.length ? when.map(brief).join(", ") : "No date in the note"), el("small", {}, r.notes.map(n => n.detail).filter(Boolean).join("; ")));
+    b.onclick = () => { pick(b); read(r, w); };
+    if (many && act !== (a.rows[i - 1] && short(a.rows[i - 1].ref)[1])) list.append(el("li", { className: "law-name", hidden: i >= SHOWN }, act));
+    list.append(el("li", { hidden: i >= SHOWN }, b));
+  });
+  const pick = b => list.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  pick($("button", list));
+  $("#picture").replaceChildren(el("div", { className: "fan-head" }, el("h2", {}, a.name), el("p", {}, `changed ${count(a.rows.length, "section or paragraph", "sections and paragraphs")} held here`)), list);
+  if (a.rows.length > SHOWN) { const all = el("button", { type: "button", className: "all" }, `Show all ${a.rows.length}`); all.onclick = () => { list.querySelectorAll("li").forEach(li => li.hidden = false); all.remove(); }; $("#picture").append(all); }
+  $("#path").replaceChildren(); $("#calendar").classList.toggle("none", !most);
+  if (most) { const [Y, , D] = most.split("-"); leaf({ top: new Date(most).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" }), big: String(+D), low: Y }, 0); }
 }
 
 function chain(data) {
@@ -79,6 +106,15 @@ function chain(data) {
     for (const s of data.path.filter(s => s.kind === "reference" && s.from.startsWith(row.ref + ", ")).slice(0, 2)) add("refers to", short(s.to)[0]);
     for (const s of data.path.filter(s => s.kind === "reference" && s.to === row.ref).slice(0, 2)) add("referred to by", short(s.from.split(", wording from")[0])[0]);
   } else if (versions.length) versions.slice(-6).forEach((d, i) => add(i ? "replaced by" : "", `Version of ${day(d)}`));
+}
+
+/* ---------- nothing found: say what is held instead ---------- */
+
+const HELD = { "Income Tax (Earnings and Pensions) Act 2003": 2003, "Finance Act 2003": 2002, "Equality Act 2010": 2010, "Localism Act 2011": 2011, "Data Protection Act 2018": 2018 };
+const missing = d => /^\W*The sources (?:do not|don't) (?:contain|include|give|state|say)\b/.test(d.answer);
+function held() {
+  draw(null);
+  $("#picture").replaceChildren(el("div", { className: "held" }, el("h2", {}, "What In Force holds"), el("ul", {}, ...Object.entries(HELD).map(([act, year]) => el("li", {}, el("b", {}, act), ` as it read from ${year} to 2026`))), el("p", {}, "Most Parts and Schedules of each, not all of them. No case law and no guidance.")));
 }
 
 /* ---------- the answer ---------- */
@@ -111,9 +147,9 @@ function since(p) {
 function show(data) {
   shown = data;
   const d = mode === "strong" && data.strong ? data.strong : data, box = $("#answer");
-  const text = dated(d.answer.trim().replace(/^\**(?:short )?answer:?\**:?\s*/i, "")), cut = text.match(/^\**((?:Yes|No)\.)\**\s+()/) || text.match(/^(.{12,150}?[.!?:])(?=\s|$|\s*\[)\s*((?:\[\d[\d, ]*\]\s*)*)/);
+  const none = missing(d), text = none ? "Not in the law held here. Ask about one of these five Acts, and give the date that matters." : dated(d.answer.trim().replace(/^\**(?:short )?answer:?\**:?\s*/i, "")), cut = text.match(/^\**((?:Yes|No)\.)\**\s+()/) || text.match(/^(.{12,150}?[.!?:])(?=\s|$|\s*\[)\s*((?:\[\d[\d, ]*\]\s*)*)/);
   const head = cut ? cut[1] : "", rest = cut ? cut[2] + text.slice(cut[0].length) : text;
-  const s = mode === "graph" && since(data.picture);
+  const s = !none && mode === "graph" && since(data.picture);
   box.innerHTML = (head ? `<h2${head.length < 5 ? ' class="verdict"' : ""}>${inline(head).replace(/<\/?strong>/g, "").replace(/:$/, "")}</h2>` : "") + `<div class="body">${prose(rest)}</div>`;
   const body = $(".body", box); if (s) body.before(s);
   body.classList.add("more");
@@ -122,7 +158,10 @@ function show(data) {
   box.append(el("p", { className: "took" }, `${d.sources.length} sources read in ${d.seconds.toFixed(1)} seconds, for $${d.usd.toFixed(4)}`));
   $(".toggle").hidden = !data.strong;
   document.querySelectorAll(".toggle button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === mode));
-  if (mode === "graph") { draw(data.picture); chain(data); } else { draw(null); $("#path").replaceChildren(el("li", {}, el("b", {}, "Search returns passages. There are no dates to walk."))); }
+  $(".time").classList.toggle("fanned", mode === "graph" && !!data.act); $(".time").classList.toggle("empty", none);
+  if (none) held();
+  else if (mode !== "graph") { draw(null); $("#path").replaceChildren(el("li", {}, el("b", {}, data.act ? "Search returns passages. It has no list of what an Act changed." : "Search returns passages. There are no dates to walk."))); }
+  else if (data.act) fan(data.act); else { draw(data.picture); chain(data); }
   $("#sources").hidden = false;
   const cited = new Set([...d.answer.matchAll(/\[(\d+(?:,\s*\d+)*)\]/g)].flatMap(m => m[1].split(",").map(Number)));
   const cards = d.sources.map(s => {
@@ -132,7 +171,9 @@ function show(data) {
   $("#sources div").replaceChildren(...first);
   $("#rest").hidden = !others.length; $("#rest summary").textContent = `${others.length} more passages the model was given`; $("#rest div").replaceChildren(...others);
   const row = data.picture?.rows[0], on = row && inForce(row, when(data.picture));
-  if (on && mode === "graph") read(row, on, false); else $("#read").hidden = true;
+  if (none) $("#read").hidden = true;
+  else if (mode === "graph" && data.act) read(data.act.rows[0], data.act.rows[0].wordings.at(-1), false);
+  else if (on && mode === "graph") read(row, on, false); else $("#read").hidden = true;
 }
 
 /* ---------- then and now ---------- */
@@ -174,9 +215,12 @@ function read(row, w, jump = true) {
 /* ---------- the benchmark, drawn from the scorer's own file ---------- */
 
 const NAMES = { graph: "In Force: search plus the graph", period: "Search with a date filter", dated: "Search with a date filter", strong: "Search: keywords, vectors and a reranker", naive: "Plain vector search", noedges: "In Force with its links cut" };
+const KINDS = { "Content Retrieval": "What a section says", "Content Retrieval Complex": "What a section says, harder", "Version-Specific Content Retrieval": "What it said in one version", "Version Listing & Inquiry": "Which versions exist", "Change Retrieval (i)": "What changed, type i", "Change Retrieval (e)": "What changed, type e" };
 const pct = v => (100 * v).toFixed(1) + "%", pts = v => (100 * v).toFixed(1).replace("-", "−");
 function results(t) {
   const m = t.methods, gap = m.strong.graph_minus, filter = m.period.accuracy > m.dated.accuracy ? "period" : "dated", near = m[filter].graph_minus, box = $("#table"), order = ["graph", filter, "strong", "naive", "noedges"];
+  const tie = near[1] <= 0 && near[2] >= 0, own = t.own && t.own.methods[t.own.methods.period.accuracy > t.own.methods.dated.accuracy ? "period" : "dated"].graph_minus;
+  if (tie && own?.[1] > 0) box.append(el("p", { className: "verdict-line" }, `On this test a date filter does as well as the graph. On a second test, which we wrote, the graph leads by ${Math.round(100 * own[0])} points.`));
   box.append(el("p", { className: "lead" }, `Right answers on every question of VersionQA-Legal, a public test of UK Acts as they changed. Every method had the same Acts, the same model and the same limit on source text. The thin line is the 95% range.`));
   const bars = el("table", { className: "bars-table" }, el("thead", {}, el("tr", {}, ...["Method", "Right", "Cost of 1,000 questions", "Typical wait", "Slowest 5%"].map(h => el("th", { scope: "col" }, h)))));
   const body = el("tbody"); bars.append(body);
@@ -189,7 +233,7 @@ function results(t) {
   const rows = el("tbody"); kinds.append(rows);
   for (const [name, r] of Object.entries(t.types).sort((a, b) => (b[1].graph - b[1].strong) / b[1].questions - (a[1].graph - a[1].strong) / a[1].questions)) {
     const p = k => Math.round(100 * r[k] / r.questions), best = Math.max(p("graph"), p("strong"), p(filter));
-    rows.append(el("tr", {}, el("th", { scope: "row" }, name), el("td", {}, String(r.questions)), ...["graph", "strong", filter].map(k => el("td", { className: p(k) === best ? "best" : "" }, p(k) + "%"))));
+    rows.append(el("tr", {}, el("th", { scope: "row", title: name }, KINDS[name] || name), el("td", {}, String(r.questions)), ...["graph", "strong", filter].map(k => el("td", { className: p(k) === best ? "best" : "" }, p(k) + "%"))));
   }
   box.append(bars, el("p", { className: "lead" }, `Over search without a date filter, In Force gains ${pts(gap[0])} points (95% range ${pts(gap[1])} to ${pts(gap[2])}). Give that search our date filter and In Force is no longer ahead: the difference is ${pts(near[0])} points (range ${pts(near[1])} to ${pts(near[2])}). So on this test, knowing the date is what counts.`), kinds);
   if (t.own) {

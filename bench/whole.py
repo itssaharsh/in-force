@@ -1,0 +1,89 @@
+"""Whole lists: for each Act that changed others, how much of what it changed does each method find?
+
+No model writes or judges anything here. The right list comes from the notes printed under each provision ("[F1] Words in
+s. 5 substituted (6.4.2026) by Finance Act 2026 (c. 11), s. 13"), read by a regular expression. It covers every Act or
+order that changed two or more provisions. A search is credited with every provision it puts among the sources sent to
+the model, whether or not the passage names the Act. The graph's list is the walk the website uses (inforce/act.py).
+Written on 14 December, after both tests were scored, and committed before it was run. It changes no score of theirs.
+
+`python -m bench.whole` asks (needs the graph); `score()` recomputes the result from the recorded lists.
+"""
+import asyncio
+import json
+import re
+from collections import defaultdict
+from pathlib import Path
+
+from inforce.act import plain
+from inforce.read_all import CORPUS
+from inforce.structure import Corpus
+
+from bench.harness.corpus import load
+
+OUT = Path(__file__).parent / "runs" / "whole" / "lists.jsonl"
+HEADING = re.compile(r"^(Textual Amendments|Commencement Information|Modifications etc|Extent Information|Marginal Citations)")
+BY = re.compile(r"\bby (?:virtue of )?((?:The )?[A-Z][^;]*?\b(?:Act|Order|Regulations|Measure|Rules) (?:\(Northern Ireland\) )?\d{4}) \((?:c\.|asp|anaw|asc|nawm|S\.I\.|S\.S\.I\.|S\.R\.|W\.S\.I\.|N\.I\.)")
+SEARCHES = ("strong", "period", "graph")
+QUESTION = "Which sections and schedule paragraphs did the {act} change?"
+
+
+def printed(corpus: Corpus) -> dict[str, set[str]]:
+    """Amending Act -> the provisions whose notes say it changed their text, in any version held."""
+    out = defaultdict(set)
+    for place in corpus.parts:
+        for ref, runs in corpus.wordings(place).items():
+            for *_, p in runs:
+                heading = ""
+                for line in p.text.split("\n"):
+                    if HEADING.match(line):
+                        heading = line
+                    elif heading.startswith("Textual Amendments") and re.match(r"\[F\d+\]", line) and (m := BY.search(line)):
+                        out[plain(m[1])].add(ref)
+    return {act: refs for act, refs in sorted(out.items()) if len(refs) > 1}
+
+
+def mentions(corpus: Corpus, act: str) -> set[str]:
+    """A plain text match: every provision that prints the Act's name anywhere, in any version."""
+    name = re.compile(rf"(?<!\w){re.escape(act)}(?!\w)", re.I)
+    return {ref for place in corpus.parts for ref, runs in corpus.wordings(place).items() if any(name.search(p.text.replace("’", "'")) for *_, p in runs)}
+
+
+async def ask() -> None:
+    from bench.harness.llm import Client
+    from bench.harness.methods import Library
+    from inforce.act import changed_by, instruments
+    from inforce.build import connect
+    from inforce.plan import Plan
+    async with connect() as graph:
+        library = Library(CORPUS, graph, Client("plan-whole"), naive=False)
+        refs, known = {name: ref for ref, name in library.corpus.name_of.items()}, await instruments(graph)
+        everything = Plan((), (), (), None, None, None, ("changes",), "")
+        OUT.parent.mkdir(parents=True, exist_ok=True)
+        with OUT.open("w", encoding="utf-8") as file:
+            for act in printed(library.corpus):
+                question = QUESTION.format(act=act)
+                plan, row = library.planner.plan(question)[0], {"act": act}
+                for method in SEARCHES:
+                    sources = (await library.sources(method, question, plan))[0]
+                    row[method] = sorted({refs[n] for s in sources if (n := s.split("\n", 1)[0].split("] ", 1)[1].split(": ", 1)[0]) in refs})
+                row["walk"] = sorted(r["ref"] for r in await changed_by(library.graph, known.get(act, []), everything))
+                file.write(json.dumps(row, ensure_ascii=False) + "\n")
+                print(act, {k: len(v) for k, v in row.items() if k != "act"}, flush=True)
+
+
+def score() -> dict:
+    corpus = Corpus(load(CORPUS))
+    right, lists = printed(corpus), {r["act"]: r for r in map(json.loads, OUT.read_text(encoding="utf-8").splitlines())}
+    if right.keys() != lists.keys():
+        raise SystemExit("bench/runs/whole/lists.jsonl does not cover the same Acts as the notes")
+    out = {"acts": len(right), "changes": sum(map(len, right.values())), "methods": {}}
+    for method in (*SEARCHES, "match", "walk"):
+        got = {a: set(mentions(corpus, a) if method == "match" else lists[a][method]) for a in right}
+        hit = {a: len(got[a] & right[a]) for a in right}
+        out["methods"][method] = {"found": sum(hit.values()), "listed": sum(map(len, got.values())),
+                                  "complete": sum(hit[a] == len(right[a]) for a in right), "exact": sum(got[a] == right[a] for a in right)}
+    return out
+
+
+if __name__ == "__main__":
+    asyncio.run(ask())

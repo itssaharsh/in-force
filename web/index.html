@@ -24,6 +24,7 @@
 <main>
   <section class="hero">
     <h1>What did the law say that day?</h1>
+    <p class="sub">Ask about a UK Act on any date. Get the wording that applied, and the Act that changed it.</p>
     <form id="ask" novalidate>
       <label class="hidden" for="q">Your question about a UK Act, with the date that matters</label>
       <textarea id="q" name="q" rows="1" maxlength="400" autocomplete="off" aria-describedby="note"></textarea>
@@ -44,6 +45,7 @@
       <div class="toggle" role="group" aria-label="Compare methods" hidden>
         <button data-mode="graph" aria-pressed="true">With the graph</button><button data-mode="strong" aria-pressed="false">Search only</button>
       </div>
+      <p class="hint">Same question, same model. Switch to compare.</p>
       <div id="answer" aria-live="polite"></div>
     </div>
   </section>
