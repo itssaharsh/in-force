@@ -31,7 +31,7 @@ All from public contract records.
 **£40 a user a month**, £480 a year, as an addition to those libraries and not a replacement.
 
 - **What it has to save:** 17 minutes a month of a trainee or paralegal, at the courts' [guideline rate](https://www.gov.uk/guidance/solicitors-guideline-hourly-rates) of £142 an hour outside London, or 8 minutes of a senior solicitor at £295.
-- **What it costs us:** COST_LINE
+- **What it costs us:** <!-- cost --><!-- /cost --> of model calls per question, measured on the benchmark. An adviser asking 20 questions a working day costs us under £1 a month in model calls.
 
 ## What else is out there
 
@@ -40,5 +40,5 @@ Westlaw UK, Lexis+ and vLex show older versions of an Act, and legislation.gov.u
 ## What is not proven yet
 
 - No customer has paid or tried it. The price is our proposal.
-- It covers five Acts. Adding one means loading its dated versions: five Acts cost BUILD_LINE.
+- It covers five Acts. Adding one means loading its dated versions: <!-- build --><!-- /build -->
 - It reads Acts only: no case law, guidance or regulations in their own right.

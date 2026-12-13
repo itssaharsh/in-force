@@ -1,0 +1,56 @@
+{
+ "set": "dev2",
+ "label": "dev2-3",
+ "questions": 58,
+ "methods": {
+  "graph": {
+   "accuracy": 0.8448275862068966,
+   "interval": [
+    0.7413793103448276,
+    0.9310344827586207
+   ],
+   "usd_per_1000": 2.138001724137931,
+   "p50": 10.52,
+   "p95": 16.375,
+   "tokens_in": 7647.310344827586,
+   "abstains_when_none": [
+    0,
+    0
+   ],
+   "abstains_wrongly": [
+    0,
+    58
+   ],
+   "dates_given": [
+    28,
+    33
+   ],
+   "judge_agrees_on_dates": [
+    25,
+    33
+   ]
+  }
+ },
+ "types": {
+  "part_changes": {
+   "questions": 12,
+   "graph": 12.0
+  },
+  "by_instrument": {
+   "questions": 11,
+   "graph": 10.0
+  },
+  "linked": {
+   "questions": 12,
+   "graph": 8.0
+  },
+  "history": {
+   "questions": 11,
+   "graph": 7.0
+  },
+  "listing": {
+   "questions": 12,
+   "graph": 12.0
+  }
+ }
+}

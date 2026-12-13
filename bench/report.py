@@ -1,0 +1,93 @@
+"""Write the measured numbers into README.md and docs/GTM.md: `python -m bench.report`.
+
+Every figure sits between `<!-- name -->` and `<!-- /name -->` and comes from the recorded runs, so after `make eval`
+an empty `git diff` means that the published numbers are the recomputed ones.
+"""
+import json
+import re
+from pathlib import Path
+
+from bench.harness.corpus import load
+from bench.harness.llm import Client
+from inforce.extract import FORMAT, MODEL, SYSTEM
+from inforce.read_all import CORPUS, source_text
+
+ROOT = Path(__file__).parents[1]
+NAMES = {"naive": "Naive RAG", "strong": "Strong RAG", "dated": "Strong RAG + date filter", "noedges": "Graph, relations removed", "graph": "**Graph**"}
+
+
+def build() -> dict:
+    """What it cost to read the library into the graph, from the recorded reply to each text it holds."""
+    seen = Client("extract").seen
+    texts = dict.fromkeys(source_text(p) for p in load(CORPUS))
+    used = [seen[Client.key(Client.request(model=MODEL, system=SYSTEM, user=t, schema=FORMAT, effort="low", max_tokens=32000))] for t in texts]
+    log = (ROOT / "bench" / "runs" / "build.txt").read_text()
+    wordings, seconds = re.findall(r"(\d+) of \1 wordings in (\d+) s", log)[-1]
+    return {"texts": len(texts), "usd": sum(r["usd"] for r in used), "wordings": int(wordings), "minutes": int(seconds) / 60}
+
+
+def pct(x: float, sign: str = "") -> str:
+    return f"{100 * x:{sign}.1f}"
+
+
+def sections(t: dict, made: dict) -> dict[str, str]:
+    graph, strong = t["methods"]["graph"], t["methods"]["strong"]
+    gap = strong["graph_minus"]
+    out = {"claim": f"On {t['questions']} questions from a public benchmark it answers **{pct(graph['accuracy'])}%** correctly. Strong RAG over the same text, with the same model, answers **{pct(strong['accuracy'])}%**."}
+
+    lines = ["| Method | Right | 95% interval | Graph is ahead by | Cost per 1,000 questions | Median time | 95th percentile |", "|---|---|---|---|---|---|---|"]
+    for m in NAMES:
+        r = t["methods"][m]
+        g = r.get("graph_minus")
+        ahead = f"{pct(g[0], '+')} ({pct(g[1], '+')} to {pct(g[2], '+')})" if g else ""
+        lines.append(f"| {NAMES[m]} | {pct(r['accuracy'])}% | {pct(r['interval'][0])} to {pct(r['interval'][1])} | {ahead} | ${r['usd_per_1000']:.2f} | {r['p50']:.1f} s | {r['p95']:.1f} s |")
+    out["results"] = "\n".join(lines)
+
+    lines = ["| Question type | Questions | " + " | ".join(NAMES.values()) + " | Graph minus Strong RAG |", "|---|---" + "|---" * (len(NAMES) + 1) + "|"]
+    for kind, r in t["types"].items():
+        g = r["graph_minus_strong"]
+        lines.append(f"| {kind} | {r['questions']} | " + " | ".join(f"{100 * r[m] / r['questions']:.0f}%" for m in NAMES) + f" | {pct(g[0], '+')} ({pct(g[1], '+')} to {pct(g[2], '+')}) |")
+    out["types"] = "\n".join(lines)
+
+    two = t["second_judge"]
+    out["judge"] = f"A second judge, Claude Opus 5.5, marked {two['answers']} of the answers again, drawn at random, and gave the same verdict on {two['agree']} ({100 * two['agree'] / two['answers']:.0f}%)."
+    lines = ["| Method | Gave every date in the reference | Said so when the reference has no answer | Wrongly said there is no answer |", "|---|---|---|---|"]
+    for m in NAMES:
+        r = t["methods"][m]
+        lines.append(f"| {NAMES[m]} | " + " | ".join(f"{r[k][0]} of {r[k][1]}" for k in ("dates_given", "abstains_when_none", "abstains_wrongly")) + " |")
+    out["checks"] = "\n".join(lines)
+
+    out["build"] = f"Reading the library into the graph took ${made['usd']:.2f} of model calls, once, for {made['texts']:,} distinct texts. Loading them into HydraDB as {made['wordings']:,} dated wordings took {made['minutes']:.0f} minutes."
+    out["cost"] = f"${graph['usd_per_1000'] / 1000:.4f}"
+    out["gain"] = f"{pct(gap[0])} points more than Strong RAG (95% interval {pct(gap[1])} to {pct(gap[2])})"
+    return out
+
+
+def example(e: dict) -> str:
+    """The page's first saved answer, its first paragraph, and the path to the wording it rests on."""
+    row = e["picture"]["rows"][0]
+    date = e["picture"]["date"] or "9999"
+    n = next(i for i, w in enumerate(row["wordings"]) if w["from"] <= date and (not w["until"] or date < w["until"]))
+    lines = [f"> **{e['question']}**", ">", *(f"> {x}" for x in e["answer"].split("\n\n")[0].splitlines()), "", "```", row["ref"]]
+    for i, w in enumerate(row["wordings"]):
+        lines += [f"  AMENDED_BY {a['by']}, {a['date']}: {a['detail']}" for a in w["made_by"][:3]]
+        lines.append(f"  HAS_WORDING from {w['from']}" + (f" until {w['until']}" if w["until"] else ", the latest") + ("   <- the text that applied" if i == n else ""))
+    return "\n".join([*lines, "```"])
+
+
+def write(path: Path, parts: dict[str, str]) -> None:
+    text = path.read_text(encoding="utf-8")
+    for name, body in parts.items():
+        wrap = "\n" if "\n" in body else ""
+        text = re.sub(rf"(<!-- {name} -->).*?(<!-- /{name} -->)", lambda m: m[1] + wrap + body + wrap + m[2], text, flags=re.S)  # noqa: B023
+    path.write_text(text, encoding="utf-8")
+
+
+if __name__ == "__main__":
+    table = json.loads((ROOT / "bench" / "runs" / "test" / "table.json").read_text())
+    parts = sections(table, build())
+    parts["example"] = example(json.loads((ROOT / "web" / "data" / "examples.json").read_text(encoding="utf-8"))[0])
+    for file in ("README.md", "docs/GTM.md"):
+        write(ROOT / file, parts)
+    (ROOT / "web" / "data" / "results.json").write_text(json.dumps(table, indent=1), encoding="utf-8")
+    print(parts["build"])

@@ -63,6 +63,16 @@ def late(wordings: list[dict], date: str | None) -> dict | None:
     return None
 
 
+def steps(dates: list[str], plan: Plan) -> list[str]:
+    """The versions whose changes the question asks about. "Since 2018" has no end, even when 2018 is also the date wanted."""
+    low = max((d for d in dates if d <= plan.start), default="") if plan.start else ""
+    high = plan.end or (plan.date if plan.date and plan.date > (plan.start or "") else "9999")
+    window = [d for d in dates[1:] if low < d <= high]
+    if not plan.start and (plan.date or plan.end) and not plan.provisions:
+        return window[-1:]                  # "what changed in the version of ..." means its last step
+    return window
+
+
 class GraphSearch:
     def __init__(self, graph, corpus: Corpus, index: Index, titles: dict[str, str]):
         self.graph, self.corpus, self.index, self.titles = graph, corpus, index, titles
@@ -152,12 +162,7 @@ class GraphSearch:
         found.blocks.append(block if len(block) <= HISTORY else "\n".join(x[:400] for x in lines)[:HISTORY])
 
     async def change_blocks(self, place: str, dates: list[str], changed: list[dict], plan: Plan, question: str, found: Found) -> None:
-        low, high = plan.start or "", plan.end or plan.date or "9999"
-        if plan.start and plan.start not in dates:
-            low = self.corpus.in_force(place, plan.start) or ""
-        window = [d for d in dates[1:] if low < d <= high]
-        if not plan.start and (plan.date or plan.end) and window:
-            window = window if plan.provisions else window[-1:]      # "what changed in the version of ..." means its last step
+        window = steps(dates, plan)
         items = [c for c in changed if c["date"] in window]
         items = [c for c in items if c["ref"] in plan.provisions] or items
         items = [c for c in items if c["kind"] != "notes only"] or items

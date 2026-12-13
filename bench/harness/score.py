@@ -12,6 +12,7 @@ from .run import BENCH, SETS, rows
 
 GOLD = {"dev": BENCH / "dev" / "gold.jsonl", "dev2": BENCH / "dev" / "gold2.jsonl", "test": BENCH / "data" / "gold.jsonl"}
 JUDGE_MODEL = "claude-sonnet-5-5"
+SECOND_MODEL, SAMPLE = "claude-opus-5-5", 300      # marks a fixed random sample again, to see how far the verdicts depend on the judge
 JUDGE = """You mark answers to questions about UK legislation against a reference answer.
 
 Mark the answer correct when it gives every fact of the reference that the question asks for, and contradicts none of them. Wording, order and extra detail do not matter, in the answer or in the reference. Dates and numbers must match, in any format. An answer that leaves out part of what the question asked for, gives a wrong date, figure or provision, or hedges between a right and a wrong answer is incorrect. When the reference says the information is not available, only an answer that says the same is correct. When the reference gives an answer, an answer that says the information is not available is incorrect.
@@ -55,6 +56,17 @@ def percentile(values: list[float], p: float) -> float:
     return values[min(len(values) - 1, int(p * len(values)))]
 
 
+def second(which: str, judged: dict[str, dict[str, dict]]) -> dict:
+    """How often another model gives the same verdict, and the accuracy each gives every method on the same sample."""
+    gold, asked = {r["id"]: r["answer"] for r in rows(GOLD[which])}, {r["id"]: r["question"] for r in rows(SETS[which])}
+    both = sorted((i, m) for m in judged for i in judged[m])
+    both = random.Random(0).sample(both, min(SAMPLE, len(both)))
+    replies = Client(f"judge2-{which}").ask_many([{**request(asked[i], gold[i], judged[m][i]["answer"]), "model": SECOND_MODEL} for i, m in both])
+    pairs = [(m, judged[m][i]["correct"], json.loads(r["text"])["correct"]) for (i, m), r in zip(both, replies) if r and r["stop"] == "end_turn"]
+    return {"model": SECOND_MODEL, "answers": len(pairs), "agree": sum(a == b for _, a, b in pairs),
+            "right": {m: [sum(a for x, a, _ in pairs if x == m), sum(b for x, _, b in pairs if x == m), sum(x == m for x, *_ in pairs)] for m in judged}}
+
+
 def judge(which: str, label: str, methods: list[str]) -> dict[str, dict[str, dict]]:
     """{method: {question id: run row with `correct` and `reason`}}"""
     gold = {r["id"]: r["answer"] for r in rows(GOLD[which])}
@@ -94,7 +106,12 @@ def table(which: str, label: str, methods: list[str]) -> dict:
             out["methods"][m]["graph_minus"] = [sum(gap) / len(ids), *interval(gap)]
     for kind in dict.fromkeys(kinds.values()):
         here = [n for n, i in enumerate(ids) if kinds[i] == kind]
-        out["types"][kind] = {"questions": len(here), **{m: sum(right[m][n] for n in here) for m in methods}}
+        out["types"][kind] = {"questions": len(here), **{m: int(sum(right[m][n] for n in here)) for m in methods}}
+        if {"graph", "strong"} <= set(methods):
+            gap = [right["graph"][n] - right["strong"][n] for n in here]
+            out["types"][kind]["graph_minus_strong"] = [sum(gap) / len(gap), *interval(gap)]
+    if which == "test" and len(methods) == len(METHODS):
+        out["second_judge"] = second(which, judged)
     return out
 
 
@@ -107,9 +124,13 @@ def show(t: dict) -> None:
         print(f"{m:9} {r['accuracy']:6.1%} {r['interval'][0]:6.1%}-{r['interval'][1]:6.1%} {r['usd_per_1000']:9.2f} {r['p50']:6.1f} {r['p95']:6.1f} "
               f"{r['dates_given'][0]:>4}/{r['dates_given'][1]:<4} {r['abstains_when_none'][0]:>3}/{r['abstains_when_none'][1]:<4} {r['abstains_wrongly'][0]:>5}/{r['abstains_wrongly'][1]:<5}"
               + (f"  {g[0]:+.1%} ({g[1]:+.1%} to {g[2]:+.1%})" if g else ""))
-    print(f"\n{'question type':34} {'n':>4} " + " ".join(f"{m:>8}" for m in ms))
+    print(f"\n{'question type':34} {'n':>4} " + " ".join(f"{m:>8}" for m in ms) + "  graph minus strong")
     for kind, r in t["types"].items():
-        print(f"{kind:34} {r['questions']:4} " + " ".join(f"{r[m] / r['questions']:8.0%}" for m in ms))
+        g = r.get("graph_minus_strong")
+        print(f"{kind:34} {r['questions']:4} " + " ".join(f"{r[m] / r['questions']:8.0%}" for m in ms) + (f"  {g[0]:+.0%} ({g[1]:+.0%} to {g[2]:+.0%})" if g else ""))
+    if two := t.get("second_judge"):
+        print(f"\nSecond judge ({two['model']}) agrees on {two['agree']} of {two['answers']} answers; right by the first / second / marked: "
+              + ", ".join(f"{m} {a}/{b}/{n}" for m, (a, b, n) in two["right"].items()))
 
 
 if __name__ == "__main__":

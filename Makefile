@@ -4,10 +4,12 @@ TOKEN = $(shell cat $(HOME)/hydra/secret/client-token 2>/dev/null)
 
 .PHONY: data eval test graph eval-live
 
-# Recomputes every number in the README from the recorded runs. Needs no key, no database and no GPU.
+# Recomputes every number in the README from the recorded runs and writes it back, so `git diff` is empty when they match.
+# Needs no key, no database and no GPU.
 eval: data
 	$(PY) -m bench.harness.replay test
 	$(PY) -m bench.harness.score test
+	$(PY) -m bench.report
 
 # Downloads the benchmark at a pinned revision and stops if its checksum differs.
 data: .venv

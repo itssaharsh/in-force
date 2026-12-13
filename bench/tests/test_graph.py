@@ -3,8 +3,8 @@ import pytest
 from bench.harness.corpus import Provision
 from inforce.build import connect
 from inforce.extract import to_facts
-from inforce.plan import day, named, numbered, schedules
-from inforce.query import late
+from inforce.plan import Plan, day, named, numbered, schedules
+from inforce.query import late, steps
 from inforce.structure import Corpus, changes, facts
 
 
@@ -75,3 +75,16 @@ def test_only_what_the_question_says_reaches_the_lookup():
 def test_a_part_counts_only_when_the_question_gives_its_number():
     assert numbered("Test Act 2010, Schedule 4 Part 5", "in Schedule 4, Part 5")
     assert not numbered("Test Act 2010, Schedule 4 Part 5", "paragraph 6 of Schedule 4") and not numbered("Test Act 2010, Part 1", "Part 11")
+
+
+def test_which_changes_a_question_asks_about():
+    dates = ["2018-04-01", "2019-11-22", "2021-03-31", "2021-12-03"]
+
+    def ask(date=None, start=None, end=None, provisions=()):
+        return steps(dates, Plan((), (), provisions, date, start, end, ("changes",), ""))
+
+    assert ask() == dates[1:]
+    assert ask(date="2018-04-01", start="2018-04-01") == dates[1:]           # since April 2018, with no end
+    assert ask(start="2019-12-01", end="2021-05-01") == ["2021-03-31"]       # December 2019 falls in the version before
+    assert ask(date="2021-03-31") == ["2021-03-31"]                          # what changed in that version
+    assert ask(date="2021-03-31", provisions=("s1",)) == dates[1:3]          # how a section came to read as it did
