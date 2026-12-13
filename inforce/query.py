@@ -52,6 +52,15 @@ def difference(old: str, new: str, size: int = CHANGE) -> tuple[str, str]:
     return "\n".join(before)[:size], "\n".join(after)[:size]
 
 
+def late(wordings: list[dict], date: str | None) -> dict | None:
+    """A change that was already law on `date`, though the first version that shows it is dated later."""
+    for w in wordings:
+        for a in w["made_by"]:
+            if date and a["date"] <= date < w["from"]:
+                return {"by": a["by"], "date": a["date"], "shown_from": w["from"]}
+    return None
+
+
 class GraphSearch:
     def __init__(self, graph, corpus: Corpus, index: Index, titles: dict[str, str]):
         self.graph, self.corpus, self.index, self.titles = graph, corpus, index, titles
@@ -99,9 +108,18 @@ class GraphSearch:
 
     def text_block(self, w: dict, only: str | None = None) -> str:
         until = f"until the version dated {w['until']}" if w.get("until") else "and is in the latest version"
-        act, number = w["ref"].split(", ", 1)
-        part = self.corpus.by_ref[w["ref"]].split(", ")[1]
-        return f"{act}, {part}, {number}: {w['title']}\nThis text applies from the version dated {w['from']} {until}\n{only or w['text']}"
+        return f"{self.corpus.name_of[w['ref']]}: {w['title']}\nThis text applies from the version dated {w['from']} {until}\n{only or w['text']}"
+
+    async def life(self, ref: str) -> dict:
+        """Every wording a provision has had and the Acts that made each one, for the page to draw."""
+        dates = self.corpus.dates(self.corpus.by_ref[ref])
+        seen = {w["name"]: w for w in await asyncio.gather(*(self.wording(ref, d) for d in dates)) if w}
+        wordings, before = [], ""
+        for name, w in seen.items():
+            new = [a for a in (await self.linked(name))[0] if before < (a.get("date") or "") <= w["from"]]
+            wordings.append({"from": w["from"], "until": w.get("until"), "title": w["title"], "text": w["text"], "made_by": new if before else []})
+            before = w["from"]
+        return {"ref": ref, "versions": dates, "wordings": wordings}
 
     def history(self, place: str, dates: list[str], changed: list[dict], found: Found) -> None:
         title = f" ({self.titles[place]})" if self.titles.get(place) else ""
@@ -127,7 +145,7 @@ class GraphSearch:
         for c in items[:60]:
             old, new = await asyncio.gather(self.wording(c["ref"], c["previous"]), self.wording(c["ref"], c["date"]))
             before, after = difference(old["text"] if old else "", new["text"] if new else "")
-            lines = [f"{c['ref']}: {(new or old)['title']}", f"{c['kind'].capitalize()} in the version dated {c['date']}, which replaced the version dated {c['previous']}"]
+            lines = [f"{self.corpus.name_of[c['ref']]}: {(new or old)['title']}", f"{c['kind'].capitalize()} in the version dated {c['date']}, which replaced the version dated {c['previous']}"]
             notes = [a for a in (await self.linked(new["name"]))[0] if (a.get("date") or c["date"]) > c["previous"]] if new else []
             lines += [f"Amended by {a['by']}" + (f", in effect from {a['date']}" if a.get("date") else "") + (f": {a['detail']}" if a.get("detail") else "") for a in notes[:8]]
             lines += [f"Before:\n{before}"] if before else []

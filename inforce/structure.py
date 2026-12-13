@@ -35,9 +35,10 @@ class Corpus:
         self.by_ref: dict[str, str] = {}       # provision name -> its Part
         self.place_of: dict[str, str] = {}     # chunk key -> Part
         self.ref_of: dict[str, str] = {}       # chunk key -> provision name
+        self.name_of: dict[str, str] = {}      # provision name -> the same with its Part, as headings print it
         for p in provisions:
             self.parts[p.place][p.version][p.ref] = p
-            self.by_ref[p.ref], self.place_of[p.key], self.ref_of[p.key] = p.place, p.place, p.ref
+            self.by_ref[p.ref], self.place_of[p.key], self.ref_of[p.key], self.name_of[p.ref] = p.place, p.place, p.ref, p.name
 
     def dates(self, place: str) -> list[str]:
         return sorted(self.parts[place])

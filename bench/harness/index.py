@@ -9,7 +9,7 @@ import numpy as np
 from .corpus import Provision
 
 CACHE = Path(__file__).parents[1] / "cache"
-EMBED, RERANK = "BAAI/bge-base-en-v1.5", "BAAI/bge-reranker-base"
+EMBED, RERANK = "BAAI/bge-base-en-v1.5", "jinaai/jina-reranker-v1-turbo-en"
 QUERY = "Represent this sentence for searching relevant passages: "   # the query prefix the embedding model was trained with
 CHUNK = 1500      # characters of text per chunk, so a chunk and its heading fit the embedding model's 512 tokens
 CONTEXT = 24_000  # characters of sources per question, the same for every method
@@ -95,9 +95,14 @@ class Models:
 
     def rerank(self, question: str, texts: list[str]) -> list[float]:
         if self._rank is None:
+            from fastembed.common.model_description import ModelSource
             from fastembed.rerank.cross_encoder import TextCrossEncoder
-            self._rank = TextCrossEncoder(RERANK, threads=self.threads)
-        return list(self._rank.rerank(question, texts, batch_size=4))
+            if not any(m["model"] == f"{RERANK}-int8" for m in TextCrossEncoder.list_supported_models()):
+                TextCrossEncoder.add_custom_model(model=f"{RERANK}-int8", model_file="onnx/model_quantized.onnx", sources=ModelSource(hf=RERANK))
+            self._rank = TextCrossEncoder(f"{RERANK}-int8", threads=self.threads)
+        order = sorted(range(len(texts)), key=lambda i: len(texts[i]))      # similar lengths together, so little time goes on padding
+        score = dict(zip(order, self._rank.rerank(question, [texts[i] for i in order], batch_size=8)))
+        return [score[i] for i in range(len(texts))]
 
 
 class Index:

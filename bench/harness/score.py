@@ -14,7 +14,7 @@ GOLD = {"dev": BENCH / "dev" / "gold.jsonl", "test": BENCH / "data" / "gold.json
 JUDGE_MODEL = "claude-sonnet-5-5"
 JUDGE = """You mark answers to questions about UK legislation against a reference answer.
 
-Mark the answer correct when it gives every essential fact of the reference and contradicts none of them. Wording, order and extra correct detail do not matter. Dates and numbers must match, in any format. An answer that leaves out part of what the question asked for, gives a wrong date, figure or provision, or hedges between a right and a wrong answer is incorrect. When the reference says the information is not available, only an answer that says the same is correct. When the reference gives an answer, an answer that says the information is not available is incorrect.
+Mark the answer correct when it gives every fact of the reference that the question asks for, and contradicts none of them. Wording, order and extra detail do not matter, in the answer or in the reference. Dates and numbers must match, in any format. An answer that leaves out part of what the question asked for, gives a wrong date, figure or provision, or hedges between a right and a wrong answer is incorrect. When the reference says the information is not available, only an answer that says the same is correct. When the reference gives an answer, an answer that says the information is not available is incorrect.
 
 Judge only against the reference, not from your own knowledge of the law."""
 VERDICT = {"type": "object", "additionalProperties": False, "required": ["reason", "correct"],

@@ -3,6 +3,7 @@ import pytest
 from bench.harness.corpus import Provision
 from inforce.build import connect
 from inforce.extract import to_facts
+from inforce.query import late
 from inforce.structure import Corpus, changes, facts
 
 
@@ -40,3 +41,9 @@ def test_extracted_facts_hang_on_the_wording():
     assert ("Provision", "Test Act 2010, section 2") in names and ("Provision", "Test Act 2010, section 1") not in names
     assert {r.type for r in got.relations} == {"AMENDED_BY", "REFERS_TO", "DEFINES"}
     assert next(r for r in got.relations if r.type == "AMENDED_BY").properties == {"date": "2015-01-01", "detail": "words substituted"}
+
+
+def test_a_change_made_before_the_version_that_shows_it_is_flagged():
+    wordings = [{"from": "2010-01-01", "made_by": []}, {"from": "2026-04-06", "made_by": [{"by": "Worker Protection Act 2023", "date": "2024-10-26"}]}]
+    assert late(wordings, "2025-01-01") == {"by": "Worker Protection Act 2023", "date": "2024-10-26", "shown_from": "2026-04-06"}
+    assert late(wordings, "2024-10-25") is None and late(wordings, "2026-04-06") is None and late(wordings, None) is None

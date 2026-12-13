@@ -7,6 +7,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
@@ -21,6 +22,7 @@ from bench.harness.llm import Client, OverBudget
 from bench.harness.methods import Library, prompt
 
 from .build import connect
+from .query import late
 from .read_all import CORPUS
 
 EXAMPLES = Path(__file__).with_name("examples.json")
@@ -46,6 +48,17 @@ def today() -> Client:
     return Client("product", store=Path(os.environ["PRODUCT_DATA"]) / time.strftime("%Y-%m-%d", time.gmtime()), cap=DAILY_USD)
 
 
+async def picture(library: Library, reply: str, sources: list[str], path: list[dict], date: str | None) -> dict:
+    """The provisions the answer cites, each with every wording it has had, read from the graph."""
+    refs = {name: ref for ref, name in library.corpus.name_of.items()}
+    cited = [int(n) for group in re.findall(r"\[([\d, ]+)\]", reply) for n in group.split(",") if n.strip()]
+    named = [refs.get(sources[n - 1].split("\n", 1)[0].split("] ", 1)[1].split(": ", 1)[0]) for n in cited if 0 < n <= len(sources)]
+    walked = [s["from"] for s in path if s["kind"] in ("text", "change")]
+    show = [r for r in dict.fromkeys([*filter(None, named), *([] if any(named) else walked)]) if not r.endswith("opening text")][:4]
+    rows = await asyncio.gather(*(library.graph.life(r) for r in show))
+    return {"date": date, "rows": [{**r, "late": late(r["wordings"], date)} for r in rows]}
+
+
 async def answer(library: Library, client: Client, question: str, method: str = "graph") -> dict:
     start = time.perf_counter()
     library.planner.client = client
@@ -53,7 +66,8 @@ async def answer(library: Library, client: Client, question: str, method: str = 
     sources, path, _ = await library.sources(method, question, plan)
     found = time.perf_counter() - start
     reply = await asyncio.to_thread(lambda: client.ask(**prompt(question, sources)))
-    return {"question": question, "answer": reply["text"], "sources": sources, "path": path, "usd": reply["usd"] + (planned["usd"] if planned else 0),
+    drawn = await picture(library, reply["text"], sources, path, plan.date or plan.end or plan.start) if plan else None
+    return {"question": question, "answer": reply["text"], "sources": sources, "path": path, "picture": drawn, "usd": reply["usd"] + (planned["usd"] if planned else 0),
             "seconds": round(time.perf_counter() - start, 2), "seconds_to_find": round(found, 2)}
 
 

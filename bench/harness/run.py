@@ -4,6 +4,7 @@ Retrieval runs one question at a time so its time is honest. Finished questions 
 """
 import asyncio
 import contextlib
+import gzip
 import json
 import sys
 import time
@@ -53,13 +54,14 @@ async def main(which: str, methods: list[str], label: str) -> None:
             def answer(item) -> dict:
                 q, planned, sources, steps, seconds = item
                 r = answers.ask(**prompt(q["question"], sources))
-                return {"id": q["id"], "answer": r["text"], "stop": r["stop"], "sources": sources, "path": steps,
+                return {"id": q["id"], "answer": r["text"], "stop": r["stop"], "path": steps, "sources": sources,
                         "seconds": {"retrieve": round(seconds, 3), "plan": planned["seconds"] if planned else 0, "answer": r["seconds"]},
                         "usd": r["usd"] + (planned["usd"] if planned else 0), "in": r["in"], "out": r["out"]}
 
             start = time.time()
-            with ThreadPoolExecutor(12) as pool, path.open("a", encoding="utf-8") as f:
-                for r in pool.map(answer, found):
+            with ThreadPoolExecutor(12) as pool, path.open("a", encoding="utf-8") as f, gzip.open(out / f"{method}.sources.jsonl.gz", "at", encoding="utf-8") as g:
+                for r in pool.map(answer, found):      # what each answer was given is kept too, compressed
+                    g.write(json.dumps({"id": r["id"], "sources": r.pop("sources")}, ensure_ascii=False) + "\n")
                     f.write(json.dumps(r, ensure_ascii=False) + "\n")
             print(f"{which} {method}: {len(found)} answered, {sum(x[4] for x in found) / max(len(found), 1):.2f} s retrieval each, {time.time() - start:.0f} s answering, ${answers.spent:.2f} spent so far", flush=True)
 
