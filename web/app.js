@@ -150,7 +150,7 @@ function since(p) {
 function show(data) {
   shown = data;
   const d = mode !== "graph" && data[mode] ? data[mode] : data, box = $("#answer");
-  const none = missing(d), text = none ? "Not in the law held here. Ask about one of these five Acts, and give the date that matters." : dated(d.answer.trim().replace(/^\**(?:short )?answer:?\**:?\s*/i, "")), cut = text.match(/^\**((?:Yes|No)\.)\**\s+()/) || text.match(/^(.{12,150}?[.!?:])(?=\s|$|\s*\[)\s*((?:\[\d[\d, ]*\]\s*)*)/);
+  const none = missing(d), text = none ? "Not in the law held here. Ask about one of these five Acts, and give the date that matters." : dated(d.answer.trim().replace(/^\**(?:short )?answer:?\**:?\s*/i, "")), cut = text.match(/^\**((?:Yes|No)\.)\**\s+()/) || text.match(/^(.{12,150}?[.!?:](?:\*\*)?)(?=\s|$|\s*\[)\s*((?:\[\d[\d, ]*\]\s*)*)/);
   const head = cut ? cut[1] : "", rest = cut ? cut[2] + text.slice(cut[0].length) : text;
   const s = !none && mode === "graph" && since(data.picture);
   box.innerHTML = (head ? `<h2${head.length < 5 ? ' class="verdict"' : ""}>${inline(head).replace(/<\/?strong>/g, "").replace(/:$/, "")}</h2>` : "") + `<div class="body">${prose(rest)}</div>`;
