@@ -1,4 +1,5 @@
 """The part of the graph that needs no model: which dated versions exist, what replaced what, and which provisions changed."""
+import functools
 import re
 from collections import defaultdict
 
@@ -20,6 +21,10 @@ def empty(text: str) -> bool:
 
 def version_name(place: str, date: str) -> str:
     return f"{place}, version dated {date}"
+
+
+def wording_name(ref: str, start: str) -> str:
+    return f"{ref}, wording from {start}"
 
 
 class Corpus:
@@ -44,6 +49,20 @@ class Corpus:
     def text(self, ref: str, version: str) -> Provision | None:
         return self.parts[self.by_ref[ref]].get(version, {}).get(ref)
 
+    @functools.cache
+    def wordings(self, place: str) -> dict[str, list[tuple[str, str | None, Provision]]]:
+        """Each provision's texts in order, as (first version, version that ended it, text). Same text in a row is one."""
+        dates, out = self.dates(place), {}
+        for i, d in enumerate(dates):
+            after = dates[i + 1] if i + 1 < len(dates) else None
+            for ref, p in self.parts[place][d].items():
+                runs = out.setdefault(ref, [])
+                if runs and runs[-1][1] == d and runs[-1][2].digest == p.digest:
+                    runs[-1] = (runs[-1][0], after, p)
+                else:
+                    runs.append((d, after, p))
+        return out
+
 
 def changes(before: dict[str, Provision], after: dict[str, Provision]) -> dict[str, str]:
     """What happened to each provision between two versions of a Part."""
@@ -67,7 +86,7 @@ def changes(before: dict[str, Provision], after: dict[str, Provision]) -> dict[s
 
 
 def facts(corpus: Corpus, place: str) -> dict:
-    """Entities and relations for one Part: its versions in order, its provisions, and what changed in each version."""
+    """Entities and relations for one Part: its versions in order, its provisions and their wordings, and what changed."""
     from selfgraph import entity_id
     dates, versions = corpus.dates(place), corpus.parts[place]
     part = entity_id("Part", place)
@@ -75,6 +94,11 @@ def facts(corpus: Corpus, place: str) -> dict:
     entities = [{"type": "Part", "name": place, "properties": {"versions": len(dates), "first": dates[0], "latest": dates[-1]}}]
     entities += [{"type": "Provision", "name": r} for r in refs]
     relations = [{"from_entity": entity_id("Provision", r), "type": "IN_PART", "to_entity": part, "event_time": dates[0]} for r in refs]
+    for ref, runs in corpus.wordings(place).items():
+        for start, end, p in runs:
+            name = wording_name(ref, start)
+            entities.append({"type": "Wording", "name": name, "properties": {"from": start, "title": p.title, "text": p.text, **({"until": end} if end else {})}})
+            relations.append({"from_entity": entity_id("Provision", ref), "type": "HAS_WORDING", "to_entity": entity_id("Wording", name), "event_time": start})
     for i, d in enumerate(dates):
         me = entity_id("Version", version_name(place, d))
         entities.append({"type": "Version", "name": version_name(place, d), "properties": {"date": d, "number": i + 1}})

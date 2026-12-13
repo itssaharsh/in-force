@@ -39,7 +39,7 @@ def test_pieces_keep_every_word():
 
 
 def test_context_never_passes_the_shared_limit():
-    assert len(context(["x" * 5000] * 20)) <= CONTEXT
+    assert len("\n\n".join(context(["x" * 5000] * 20))) <= CONTEXT
 
 
 def test_changes_between_versions():

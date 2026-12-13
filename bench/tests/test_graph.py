@@ -1,0 +1,42 @@
+import pytest
+
+from bench.harness.corpus import Provision
+from inforce.build import connect
+from inforce.extract import to_facts
+from inforce.structure import Corpus, changes, facts
+
+
+def text(number: str, version: str, words: str) -> Provision:
+    return Provision(act="Test Act 2010", part="part_1", number=number, title="Title", version=version, text=words, place="Test Act 2010, Part 1")
+
+
+SECTIONS = [
+    text("1", "2010-01-01", "Old words"), text("1", "2015-01-01", "New words"), text("1", "2020-01-01", "New words"),
+    text("2", "2010-01-01", "Gone later"), text("2", "2015-01-01", "Gone later"),
+    text("3", "2015-01-01", "Added"), text("3", "2020-01-01", ". . . ."),
+]
+
+
+def test_a_wording_runs_until_the_text_changes_or_goes():
+    runs = {ref: [(a, b) for a, b, _ in r] for ref, r in Corpus(SECTIONS).wordings("Test Act 2010, Part 1").items()}
+    assert runs == {
+        "Test Act 2010, section 1": [("2010-01-01", "2015-01-01"), ("2015-01-01", None)],
+        "Test Act 2010, section 2": [("2010-01-01", "2020-01-01")],
+        "Test Act 2010, section 3": [("2015-01-01", "2020-01-01"), ("2020-01-01", None)],
+    }
+
+
+def test_changes_between_versions():
+    v = Corpus(SECTIONS).parts["Test Act 2010, Part 1"]
+    assert changes(v["2010-01-01"], v["2015-01-01"]) == {"Test Act 2010, section 1": "amended", "Test Act 2010, section 3": "inserted"}
+    assert changes(v["2015-01-01"], v["2020-01-01"]) == {"Test Act 2010, section 2": "removed", "Test Act 2010, section 3": "repealed"}
+
+
+def test_extracted_facts_hang_on_the_wording():
+    found = {"amendments": [{"instrument": "Finance Act 2014", "date": "2015-01-01", "detail": "words substituted"}],
+             "refers_to": ["Test Act 2010, section 2(3)(a)", "Test Act 2010, section 1"], "defines": ["employer"]}
+    got = to_facts("Test Act 2010, section 1", "Test Act 2010, section 1, wording from 2015-01-01", found)
+    names = {(e.type, e.name) for e in got.entities}
+    assert ("Provision", "Test Act 2010, section 2") in names and ("Provision", "Test Act 2010, section 1") not in names
+    assert {r.type for r in got.relations} == {"AMENDED_BY", "REFERS_TO", "DEFINES"}
+    assert next(r for r in got.relations if r.type == "AMENDED_BY").properties == {"date": "2015-01-01", "detail": "words substituted"}

@@ -19,8 +19,9 @@ Use only the numbered sources. Acts change over time and each source gives the d
 Give the answer directly and completely, with the figures, dates, conditions and exceptions the question asks for, and cite sources like [2]. Do not describe the sources or your search. If the sources do not contain the answer, say "The sources do not contain this information." and nothing else."""
 
 
-def prompt(question: str, sources: str) -> dict:
-    return {"model": ANSWER_MODEL, "system": ANSWER, "user": f"Sources:\n\n{sources or '(none found)'}\n\nQuestion: {question}", "effort": "low", "max_tokens": 6000}
+def prompt(question: str, sources: list[str]) -> dict:
+    text = "\n\n".join(sources) or "(none found)"
+    return {"model": ANSWER_MODEL, "system": ANSWER, "user": f"Sources:\n\n{text}\n\nQuestion: {question}", "effort": "low", "max_tokens": 6000}
 
 
 class Library:
@@ -31,9 +32,9 @@ class Library:
         self.distinct = Index(chunk(provisions, collapse=True), self.models)
         self.dated = Index(chunk(provisions, collapse=False), self.models, keywords=False) if naive else None
         self.planner = Planner(client, self.titles, self.corpus.by_ref) if client else None
-        self.graph = GraphSearch(graph, self.corpus, self.distinct, self.titles) if graph else None
+        self.graph = GraphSearch(graph, self.corpus, self.distinct, self.titles)
 
-    async def sources(self, method: str, question: str, plan: Plan | None) -> tuple[str, list[dict], float]:
+    async def sources(self, method: str, question: str, plan: Plan | None) -> tuple[list[str], list[dict], float]:
         """The numbered sources for one question, the graph path if there is one, and the seconds it took."""
         start, path = time.perf_counter(), []
         if method == "naive":

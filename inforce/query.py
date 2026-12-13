@@ -2,6 +2,7 @@
 
 Every fact here is read from the graph by walking relations. `path` records each step, so the page can draw it.
 """
+import asyncio
 import difflib
 from dataclasses import dataclass, field
 
@@ -12,7 +13,7 @@ from bench.harness.corpus import order
 from bench.harness.index import Index
 
 from .plan import Plan
-from .structure import Corpus, version_name
+from .structure import Corpus, version_name, wording_name
 
 HISTORY, CHANGE, HITS = 5000, 2400, 12
 
@@ -29,12 +30,13 @@ class Found:
 
 
 def allowed(index: Index, corpus: Corpus, plan: Plan) -> np.ndarray | None:
-    """Chunks that belong to the planned Parts and, when the question gives dates, to the versions in force on them."""
+    """Chunks from the Parts or Acts the question names and, when it gives dates, from the versions in force on them."""
     when = [d for d in (plan.date, plan.start, plan.end) if d]
-    if not when and not plan.parts:
+    if not when and not plan.parts and not plan.acts:
         return None
+    places = plan.parts or [x for x in corpus.parts if not plan.acts or x.split(", ")[0] in plan.acts]
     want: dict[str, set[str] | None] = {}
-    for place in plan.parts or corpus.parts:
+    for place in places:
         want[place] = {v for d in when if (v := corpus.in_force(place, d))} if when else None
     place_of = [corpus.place_of[c.key] for c in index.chunks]
     return np.array([p in want and (want[p] is None or not want[p].isdisjoint(c.versions)) for p, c in zip(place_of, index.chunks)])
@@ -70,34 +72,36 @@ class GraphSearch:
         changed = [{"ref": names[r.from_entity], **r.properties} for r in got.relations if r.type == "CHANGED_IN"]
         return dates, sorted(changed, key=lambda c: (c["date"], order(c["ref"].rsplit(" ", 1)[1])))
 
-    async def amended(self, ref: str, as_of: str | None) -> list[dict]:
-        got = await self.walk("Provision", ref, types=["AMENDED_BY"], direction="out", as_of=as_of)
-        names = {x.entity.id: x.entity.name for x in got.neighbors} if got else {}
-        return sorted(({"by": names.get(r.to_entity, r.to_entity), **r.properties} for r in (got.relations if got else [])), key=lambda x: x.get("date") or "")
-
-    async def refers(self, ref: str, as_of: str | None) -> list[str]:
-        got = await self.walk("Provision", ref, types=["REFERS_TO"], direction="out", as_of=as_of)
-        return [x.entity.name for x in got.neighbors if x.entity.name in self.corpus.by_ref] if got else []
-
-    def span(self, ref: str, version: str) -> tuple[str, str | None]:
-        """From which version this exact text ran, and the version that ended it."""
-        place = self.corpus.by_ref[ref]
-        dates, now = self.corpus.dates(place), self.corpus.text(ref, version)
-        at = dates.index(version)
-        first = last = at
-        while first and (p := self.corpus.text(ref, dates[first - 1])) and p.digest == now.digest:
-            first -= 1
-        while last + 1 < len(dates) and (p := self.corpus.text(ref, dates[last + 1])) and p.digest == now.digest:
-            last += 1
-        return dates[first], dates[last + 1] if last + 1 < len(dates) else None
-
-    def text_block(self, ref: str, version: str, only: str | None = None) -> str | None:
-        p = self.corpus.text(ref, version)
-        if not p:
+    async def wording(self, ref: str, date: str | None) -> dict | None:
+        """The text of a provision on a date: SelfGraph retired every earlier wording when the next one started."""
+        got = await self.walk("Provision", ref, types=["HAS_WORDING"], direction="out", as_of=date)
+        found = got.neighbors[0].entity if got and got.neighbors else None
+        if not found:
             return None
-        start, end = self.span(ref, version)
-        until = f"until the version dated {end}" if end else "and is in the latest version"
-        return f"{p.name}: {p.title}\nThis text applies from the version dated {start} {until}\n{only or p.text}"
+        now = {"ref": ref, "name": found.name, **found.properties}
+        return None if now.get("until") and (not date or date >= now["until"]) else now       # removed from the Act by then
+
+    def stored(self, ref: str, date: str | None) -> dict | None:
+        """The same text from a plain table, for the ablation that walks no relation."""
+        place = self.corpus.by_ref[ref]
+        when = self.corpus.in_force(place, date)
+        run = next((r for r in self.corpus.wordings(place)[ref] if when and r[0] <= when and (not r[1] or when < r[1])), None)
+        return {"ref": ref, "name": wording_name(ref, run[0]), "from": run[0], "until": run[1], "title": run[2].title, "text": run[2].text} if run else None
+
+    async def linked(self, wording: str) -> tuple[list[dict], list[str]]:
+        """What one wording states: the Acts that amended it, and the provisions it refers to."""
+        got = await self.walk("Wording", wording, types=["AMENDED_BY", "REFERS_TO"], direction="out")
+        names = {x.entity.id: x.entity.name for x in got.neighbors} if got else {}
+        relations = got.relations if got else []
+        amended = [{"by": names[r.to_entity], **r.properties} for r in relations if r.type == "AMENDED_BY"]
+        refers = [names[r.to_entity] for r in relations if r.type == "REFERS_TO" and names[r.to_entity] in self.corpus.by_ref]
+        return sorted(amended, key=lambda x: x.get("date") or ""), refers
+
+    def text_block(self, w: dict, only: str | None = None) -> str:
+        until = f"until the version dated {w['until']}" if w.get("until") else "and is in the latest version"
+        act, number = w["ref"].split(", ", 1)
+        part = self.corpus.by_ref[w["ref"]].split(", ")[1]
+        return f"{act}, {part}, {number}: {w['title']}\nThis text applies from the version dated {w['from']} {until}\n{only or w['text']}"
 
     def history(self, place: str, dates: list[str], changed: list[dict], found: Found) -> None:
         title = f" ({self.titles[place]})" if self.titles.get(place) else ""
@@ -121,11 +125,10 @@ class GraphSearch:
         items = [c for c in items if c["kind"] != "notes only"] or items
         blocks = []
         for c in items[:60]:
-            old, new = self.corpus.text(c["ref"], c["previous"]), self.corpus.text(c["ref"], c["date"])
-            before, after = difference(old.text if old else "", new.text if new else "")
-            name = (new or old)
-            lines = [f"{name.name}: {name.title}", f"{c['kind'].capitalize()} in the version dated {c['date']}, which replaced the version dated {c['previous']}"]
-            notes = [a for a in await self.amended(c["ref"], c["date"]) if (a.get("date") or c["date"]) > c["previous"]]
+            old, new = await asyncio.gather(self.wording(c["ref"], c["previous"]), self.wording(c["ref"], c["date"]))
+            before, after = difference(old["text"] if old else "", new["text"] if new else "")
+            lines = [f"{c['ref']}: {(new or old)['title']}", f"{c['kind'].capitalize()} in the version dated {c['date']}, which replaced the version dated {c['previous']}"]
+            notes = [a for a in (await self.linked(new["name"]))[0] if (a.get("date") or c["date"]) > c["previous"]] if new else []
             lines += [f"Amended by {a['by']}" + (f", in effect from {a['date']}" if a.get("date") else "") + (f": {a['detail']}" if a.get("detail") else "") for a in notes[:8]]
             lines += [f"Before:\n{before}"] if before else []
             lines += [f"After:\n{after}"] if after else []
@@ -144,13 +147,14 @@ class GraphSearch:
         as_of = plan.date or plan.end
         hits = self.index.hybrid(plan.search if plan.parts else question, allowed=allowed(self.index, self.corpus, plan))[:HITS]
         places = list(plan.parts) or list(dict.fromkeys(self.corpus.place_of[self.index.chunks[i].key] for i in hits[:3]))[:1]
-        used: set[tuple] = set()
+        used: dict[tuple, None] = {}
 
-        async def add(ref: str, version: str | None, only: str | None = None) -> None:
-            if version and (ref, version, only) not in used and (block := self.text_block(ref, version, only)):
-                used.add((ref, version, only))
-                texts.blocks.append(block)
-                texts.step("text", ref, "IN_FORCE_IN", version_name(self.corpus.by_ref[ref], version), date=version)
+        async def add(ref: str, date: str | None, only: str | None = None) -> None:
+            w = await self.wording(ref, date) if edges else self.stored(ref, date)
+            if w and (w["name"], only) not in used:
+                used[w["name"], only] = None
+                texts.blocks.append(self.text_block(w, only))
+                texts.step("text", ref, "HAS_WORDING", w["name"], date=w["from"], until=w.get("until"))
 
         for ref in plan.provisions:
             place = self.corpus.by_ref[ref]
@@ -175,15 +179,14 @@ class GraphSearch:
                     self.history(place, dates, changed, found)
                 if dates and "changes" in plan.needs:
                     await self.change_blocks(place, dates, changed, plan, question, found)
-        refs = [r for r in dict.fromkeys(list(plan.provisions) + [s["from"] for s in texts.path])][:3]
-        linked = Found()
-        for ref in refs:
-            for other in (await self.refers(ref, as_of))[:6]:
-                place = self.corpus.by_ref[other]
-                if (v := self.corpus.in_force(place, as_of)) and not any(u[0] == other for u in used) and (block := self.text_block(other, v)):
-                    used.add((other, v, None))
-                    linked.blocks.append(f"{block[:1800]}")
-                    linked.step("reference", ref, "REFERS_TO", other, date=v)
+        linked, seen = Found(), {name for name, _ in used}
+        for source in list(dict.fromkeys(name for name, _ in used))[:3]:
+            for other in (await self.linked(source))[1][:6]:
+                w = await self.wording(other, as_of)
+                if w and w["name"] not in seen:
+                    seen.add(w["name"])
+                    linked.blocks.append(self.text_block(w)[:1800])
+                    linked.step("reference", source, "REFERS_TO", other, date=w["from"])
         if "text" in plan.needs and "changes" not in plan.needs:
             order = (texts, found, linked)
         else:

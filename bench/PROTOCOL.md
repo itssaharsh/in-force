@@ -17,8 +17,8 @@ Every method reads the same cleaned text (`bench/harness/corpus.py`), cut into t
 | Naive RAG | embeds every chunk of every dated version, takes the nearest |
 | **Strong RAG** (the headline comparison) | BM25 and embeddings combined, then a cross-encoder reranker; identical text from several versions is collapsed and labelled with all its dates |
 | Strong RAG + date filter | the same, searched only inside the version in force on the date the question asks about; uses the same question parser as the graph |
-| **Graph** | SelfGraph over HydraDB: provisions, their dated versions, what replaced what, the instrument that amended them, and the provisions they cite |
-| Graph without edges | the same graph store and question parser with every relation removed, to show what the edges contribute |
+| **Graph** | SelfGraph over HydraDB: provisions, the wording in force on each date, their dated versions, what replaced what, the instrument that amended them, and the provisions they cite. Its starting points come from the question parser and from the Strong RAG search |
+| Graph without edges | the same question parser, search and text lookup by name and date, with no relation walked: no history, changes, amending Acts or references. It shows what the edges contribute |
 
 ## Rules
 
@@ -50,3 +50,7 @@ Cost is tokens reported by the model provider multiplied by its list price. Buil
 | 13 Dec | Claude Haiku 5.5 (`claude-haiku-5-5`) reads the text into the graph, parses questions and writes every method's answers; Claude Sonnet 5.5 (`claude-sonnet-5-5`) judges. A cap of $20 in code covers all benchmark calls | five test calls on a made-up question |
 | 13 Dec | Text parser corrected: footnote markers had fused with section numbers (`F15` + `19A`), and schedule paragraphs were not split. The numbering now agrees with the Acts' own amendment notes in 96% of cases; most of the rest are notes that name a range. All methods read this text | the corpus only, no question |
 | 13 Dec | Development question D049 replaced, because it shared 61% of its words with a test question. No other development question shares 50% | overlap counts; the test question itself was not displayed |
+| 13 Dec | Parser corrected again: text quoted from one Act inside another is no longer read as a section of its own, and footnotes are numbered within each provision, so a renumbered note no longer looks like a change in the law | the corpus only; every insertion and removal between versions is now explained by its notes |
+| 13 Dec | One model call reads each text for all its facts. SelfGraph's built-in extractor asks for entities and relations in two calls and drops a relation when the two disagree on a name; it lost most amending Acts | 120 corpus texts, checked against their notes: 82 of 83 amending Acts and 57 of 57 dates found |
+| 13 Dec | The question parser reports only what a question says, and can only name Acts and Parts that are in the library. An earlier wording let it guess Parts and dates from its own knowledge | the 72 development questions: all 31 named Parts are found |
+| 13 Dec | Each distinct text of a provision became its own node, which a later text retires on the date it starts. Before, the facts of a whole Part were restated for every version and loading slowed to a halt | loading times, no question |

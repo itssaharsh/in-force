@@ -3,6 +3,7 @@
 Retrieval runs one question at a time so its time is honest. Finished questions are kept, so a stopped run carries on.
 """
 import asyncio
+import contextlib
 import json
 import sys
 import time
@@ -20,13 +21,23 @@ def rows(path: Path) -> list[dict]:
     return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
 
 
-async def main(which: str, methods: list[str], label: str) -> None:
+@contextlib.asynccontextmanager
+async def store(methods: list[str]):
+    """HydraDB, for the one method that walks the graph."""
+    if "graph" not in methods:
+        yield None
+        return
     from inforce.build import connect
+    async with connect() as graph:
+        yield graph
+
+
+async def main(which: str, methods: list[str], label: str) -> None:
     questions, out = rows(SETS[which]), BENCH / "runs" / label
     out.mkdir(parents=True, exist_ok=True)
     plans, answers = Client(f"plan-{which}"), Client(f"answer-{which}")
-    async with connect() as graph:
-        lib = Library(BENCH / "data" / "corpus", graph if {"graph", "noedges"} & set(methods) else None, plans, naive="naive" in methods)
+    async with store(methods) as graph:
+        lib = Library(BENCH / "data" / "corpus", graph, plans, naive="naive" in methods)
         if PLANNED & set(methods):
             with ThreadPoolExecutor(12) as pool:
                 list(pool.map(lambda q: lib.planner.plan(q["question"]), questions))

@@ -135,7 +135,7 @@ class Index:
         return [i for _, i in sorted(zip(score, top), key=lambda x: (-x[0], x[1]))]
 
 
-def context(blocks: list[str], limit: int = CONTEXT) -> str:
+def context(blocks: list[str], limit: int = CONTEXT) -> list[str]:
     """Number the sources in order and stop before the shared limit is passed."""
     out, used = [], 0
     for block in blocks:
@@ -144,4 +144,4 @@ def context(blocks: list[str], limit: int = CONTEXT) -> str:
             break
         out.append(item)
         used += len(item) + 2
-    return "\n\n".join(out)
+    return out
