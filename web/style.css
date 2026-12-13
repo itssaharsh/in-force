@@ -90,6 +90,28 @@ h2{font-weight:800;font-size:clamp(28px,3vw,42px);line-height:1.05;margin-bottom
 .sources details{background:#ffffffc9;border-radius:var(--r2);padding:14px 18px;box-shadow:var(--s1);align-self:start}.sources summary{cursor:pointer;font-weight:650;color:var(--ink)}
 .sources summary small{display:block;font-weight:500;color:var(--muted);font-size:14px}.sources .law{font-size:15px;margin-top:10px;max-height:320px;overflow:auto}
 
+.lead{max-width:74ch;font-size:17px;margin-bottom:22px}
+.results table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.results thead th{font-weight:600;font-size:14px;color:var(--muted);text-align:left;padding:0 18px 8px 0}
+.results tbody th{font-weight:600;color:var(--ink);text-align:left;padding:8px 18px 8px 0}.results td{padding:8px 18px 8px 0;white-space:nowrap}
+.bars-table small{display:none}.bars-table{margin-bottom:30px}.bars-table th:first-child{width:25%}.bars-table th:nth-child(2){width:42%}
+.track{position:relative;height:34px;border-radius:0 8px 8px 0;background:linear-gradient(90deg,#ffffffa6,#ffffff40)}
+.track i{position:absolute;inset:0 auto 0 0;width:calc(var(--v)*1%);border-radius:0 6px 6px 0;background:#a9bfe9;box-shadow:inset 0 1px 0 #ffffff80}
+.track s{position:absolute;top:16px;height:2px;left:calc(var(--a)*1%);width:calc((var(--b) - var(--a))*1%);background:var(--ink)}
+.track b{position:absolute;left:12px;top:0;line-height:34px;font:800 18px/34px var(--display);color:var(--ink)}
+.graph .track{height:52px;border-radius:0 12px 12px 0}.graph .track i{background:linear-gradient(var(--deep-2),var(--deep));border-radius:0 10px 10px 0;box-shadow:inset 0 1px 0 #ffffff4d,0 10px 22px #17308c40}
+.graph .track s{top:25px;background:linear-gradient(90deg,#fff calc((var(--v) - var(--a))/(var(--b) - var(--a))*100%),var(--ink) 0)}.graph .track b{font-size:26px;line-height:52px;color:#fff}.graph th,.graph td{font-weight:700!important;color:var(--ink)}
+.kinds{background:var(--surface);border-radius:var(--r2);box-shadow:var(--s2)}.kinds thead th{padding-top:16px}.kinds th:first-child{padding-left:22px!important}.kinds tbody tr{border-top:1px solid #e2eaf9}.kinds .loss td{color:var(--accent-2);font-weight:600}
+.who{display:grid;grid-template-columns:1fr 1.15fr;gap:clamp(28px,5vw,84px);align-items:start}.who p{font-size:17px;margin-bottom:14px;max-width:56ch}.who b{color:var(--ink)}
+.who ol{list-style:none;padding:0;display:grid;gap:26px}.who li{display:grid;grid-template-columns:112px 1fr;gap:22px;align-items:start}.who li p{margin:6px 0 0}
+.who time{display:block;text-align:center;background:linear-gradient(#fff 40%,#edf3ff);border-radius:14px;box-shadow:inset 0 1px 0 #fff,0 2px 0 #d8e3f8,0 5px 0 #fff,0 6px 0 #d0ddf6,0 18px 26px #1b3a8a33;font:900 50px/64px var(--display);letter-spacing:-.04em;color:var(--ink)}
+.who time b{display:block;background:linear-gradient(#e8443e,var(--accent));color:#fff;font:800 15px/30px var(--display);letter-spacing:0;border-radius:14px 14px 0 0}
+#emi{font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:0}
+@media(max-width:1000px){.who{grid-template-columns:1fr}}
+@media(max-width:640px){.who li{grid-template-columns:84px 1fr;gap:16px}.who time{font-size:38px;line-height:50px}.who time b{font-size:12px;line-height:24px}
+  .bars-table,.bars-table tbody,.bars-table tr,.bars-table td,.bars-table th{display:block;width:auto!important;padding:0}.bars-table thead{display:none}.bars-table tr{display:grid;grid-template-columns:auto auto 1fr;gap:4px 14px;margin-bottom:20px}.bars-table tr th,.bars-table tr td:nth-child(2){grid-column:1/-1}.bars-table td{font-size:14px}.bars-table small{display:inline;font-size:13px;font-weight:500;color:var(--muted)}
+  .kinds{font-size:15px}.kinds th,.kinds td{padding-right:10px!important;white-space:normal!important}.kinds th:first-child{padding-left:14px!important}.kinds thead th{font-size:12px}}
+
 footer{margin-top:80px;padding:26px 0 44px;border-top:1px solid var(--line);font-size:15px;color:var(--muted);display:grid;gap:8px;max-width:1328px}footer p{max-width:92ch}
 
 @media(max-width:1000px){

@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).parents[2]
-STORE = ROOT / "bench" / "runs" / "llm"
+STORE = Path(os.environ.get("LLM_STORE", ROOT / "bench" / "runs" / "llm"))
 CAP_USD = 20.0
 # USD per million tokens (input, output), Anthropic list price, prompts up to 100K tokens.
 PRICE = {"claude-haiku-5-5": (0.10, 0.50), "claude-sonnet-5-5": (2.00, 10.00)}

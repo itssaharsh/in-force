@@ -18,7 +18,7 @@ function asked(question, date) {
   if (last && !new RegExp(`\\b${D}(st|nd|rd|th)?\\b`).test(question)) return { top: month, big: Y, low: "at month end", label: `${month} ${Y}`, wide: true };
   return { top: month, big: String(+D), low: Y, label: date === today ? "Today" : day(date) };
 }
-const dead = w => !/[a-z]{2}/i.test(w.text.split("\n").filter(l => !/^\[F|^(Textual|Commence|Modif|Extent)/.test(l)).join(" ").replace(/\[\w+\]/g, ""));
+const dead = w => w.repealed, early = (w, d) => w.starts && d < w.starts;
 
 function draw(p) {
   const box = $("#picture"), cal = $("#calendar");
@@ -39,8 +39,8 @@ function draw(p) {
     row.wordings.forEach((w, i) => {
       const left = x(w.from), right = w.until ? x(w.until) : 100, wide = right - left;
       const by = w.made_by.at(-1), gone = dead(w);
-      const label = gone ? "Repealed" + (by ? ` by the ${by.by}` : "") : w === on ? (p.change ? `New wording${by ? `, made by the ${by.by}` : ""}` : p.date ? "In force that day" : "In force now") : by ? `Changed by the ${by.by}` : `Wording from ${day(w.from)}`;
-      const b = el("button", { className: "bar" + (w === on ? " on" : "") + (gone ? " dead" : "") + (wide / 100 * box.clientWidth < 92 ? " slim" : ""), title: `${name}, wording from ${day(w.from)}${w.until ? " until " + day(w.until) : ""}. ${label}` }, el("span", {}, label));
+      const label = gone ? "Repealed" + (by ? ` by the ${by.by}` : "") : early(w, w === on ? date : w.from) ? `Not in force until ${day(w.starts)}` : w === on ? (p.change ? `New wording${by ? `, made by the ${by.by}` : ""}` : p.date ? "In force that day" : "In force now") : by ? `Changed by the ${by.by}` : `Wording from ${day(w.from)}`;
+      const b = el("button", { className: "bar" + (w === on ? " on" : "") + (gone || early(w, w === on ? date : w.from) ? " dead" : "") + (wide / 100 * box.clientWidth < 92 ? " slim" : ""), title: `${name}, wording from ${day(w.from)}${w.until ? " until " + day(w.until) : ""}. ${label}` }, el("span", {}, label));
       b.style.left = left + "%"; b.style.width = `calc(${wide}% - ${w.until ? 4 : 0}px)`;
       if (w === on) { const m = el("i"); m.style.left = `calc(${100 * (x(date) - left) / wide}% - 2px)`; b.append(m); }
       b.setAttribute("aria-label", b.title); b.onclick = () => read(row, w);
@@ -69,12 +69,14 @@ function chain(data) {
     } else {
       add("", asked(data.question, when(p)).label, "asked");
       if (on) add("falls in", `${short(row.ref)[0]}, wording from ${day(on.from)}`, "hit");
+      if (on && early(on, when(p))) add("not in force until", day(on.starts));
     }
     if (next) {
       for (const m of next.made_by.slice(0, 2)) add("changed by", `${m.by}${m.date ? ", " + day(m.date) : ""}`);
       add("replaced by", dead(next) ? `Repealed, ${day(next.from)}` : `Wording from ${day(next.from)}`);
     }
     for (const s of data.path.filter(s => s.kind === "reference" && s.from.startsWith(row.ref + ", ")).slice(0, 2)) add("refers to", short(s.to)[0]);
+    for (const s of data.path.filter(s => s.kind === "reference" && s.to === row.ref).slice(0, 2)) add("referred to by", short(s.from.split(", wording from")[0])[0]);
   } else if (versions.length) versions.slice(-6).forEach((d, i) => add(i ? "replaced by" : "", `Version of ${day(d)}`));
 }
 
@@ -99,6 +101,7 @@ function since(p) {
   const at = row.wordings.indexOf(on), next = row.wordings[at + 1], name = short(row.ref)[0];
   const box = (cls, head, small) => el("div", { className: "since " + cls }, el("i"), el("div", {}, head, el("small", {}, small)));
   const late = p.rows.find(r => r.late);
+  if (early(on, when(p))) return box("warn", `${name} was printed but not yet law on this date`, `It came into force on ${day(on.starts)}.`);
   if (late) return box("warn", `Check ${short(late.ref)[0].replace(/^S/, "s")} again for this date`, `The ${late.late.by} changed it on ${day(late.late.date)}. The first version held here that shows it is dated ${day(late.late.shown_from)}.`);
   if (next) return box("", `Changed since: ${name.replace(/^S/, "s")} has new wording from ${day(next.from)}`, next.made_by.length ? `Made by the ${next.made_by.at(-1).by}` : "See it in the timeline");
   return box("same", `${name} still reads this way`, `No later wording up to the version dated ${day(row.versions.at(-1))}`);
@@ -167,6 +170,30 @@ function read(row, w, jump = true) {
   if (jump) $("#read").scrollIntoView({ block: "nearest" });
 }
 
+/* ---------- the benchmark, drawn from the scorer's own file ---------- */
+
+const NAMES = { graph: "In Force: search plus the graph", dated: "Search with a date filter", strong: "Search: keywords, vectors and a reranker", naive: "Plain vector search", noedges: "In Force with its links cut" };
+const pct = v => (100 * v).toFixed(1) + "%";
+function results(t) {
+  const m = t.methods, gap = m.strong.graph_minus, box = $("#table"), order = ["graph", "dated", "strong", "naive", "noedges"].filter(k => m[k]);
+  box.append(el("p", { className: "lead" }, `Right answers on every question of VersionQA-Legal, a public test of UK Acts as they changed. Same text, same model, same length of sources for each method. The thin line is the 95% range.`));
+  const bars = el("table", { className: "bars-table" }, el("thead", {}, el("tr", {}, ...["Method", "Right", "Cost of 1,000 questions", "Typical wait", "Slowest 5%"].map(h => el("th", { scope: "col" }, h)))));
+  const body = el("tbody"); bars.append(body);
+  for (const k of order) {
+    const r = m[k], track = el("div", { className: "track" }, el("i"), el("s"), el("b", {}, pct(r.accuracy)));
+    track.style.setProperty("--v", 100 * r.accuracy); track.style.setProperty("--a", 100 * r.interval[0]); track.style.setProperty("--b", 100 * r.interval[1]);
+    body.append(el("tr", { className: k }, el("th", { scope: "row" }, NAMES[k]), el("td", {}, track), el("td", {}, "$" + r.usd_per_1000.toFixed(2), el("small", {}, " per 1,000")), el("td", {}, r.p50.toFixed(1) + " s", el("small", {}, " typical")), el("td", {}, "over " + r.p95.toFixed(1) + " s", el("small", {}, " slowest"))));
+  }
+  const kinds = el("table", { className: "kinds" }, el("thead", {}, el("tr", {}, ...["Kind of question", "Questions", "In Force", "Best plain search", "Difference"].map(h => el("th", { scope: "col" }, h)))));
+  const rows = el("tbody"); kinds.append(rows);
+  for (const [name, r] of Object.entries(t.types).sort((a, b) => (b[1].graph - b[1].strong) / b[1].questions - (a[1].graph - a[1].strong) / a[1].questions)) {
+    const d = Math.round(100 * r.graph / r.questions) - Math.round(100 * r.strong / r.questions);
+    rows.append(el("tr", { className: d < 0 ? "loss" : "" }, el("th", { scope: "row" }, name), ...[r.questions, Math.round(100 * r.graph / r.questions) + "%", Math.round(100 * r.strong / r.questions) + "%", (d > 0 ? "+" : d < 0 ? "−" : "") + Math.abs(d) + (d < 0 ? ", search wins" : "")].map(v => el("td", {}, String(v)))));
+  }
+  box.append(bars, el("p", { className: "lead" }, `Over the best plain search the graph gains ${(100 * gap[0]).toFixed(1)} points (95% range ${(100 * gap[1]).toFixed(1)} to ${(100 * gap[2]).toFixed(1)}).`), kinds);
+  $("#results").hidden = false;
+}
+
 /* ---------- asking ---------- */
 
 const note = (text, busy = false) => { $("#note").textContent = text; $("#note").classList.toggle("busy", busy); };
@@ -193,8 +220,10 @@ $("#ask").onsubmit = e => { e.preventDefault(); if ($("#go").getAttribute("aria-
 document.querySelectorAll(".toggle button").forEach(b => b.onclick = () => { mode = b.dataset.mode; show(shown); });
 addEventListener("hashchange", () => { const d = document.getElementById(location.hash.slice(1)); if (d?.tagName === "DETAILS") d.open = true; });
 
+fetch("/data/results.json").then(r => r.ok && r.json()).then(t => t && results(t)).catch(() => {});
 examples = await (await fetch("/data/examples.json")).json();
 $("#examples").append(...examples.map(e => { const b = el("button", { type: "button" }, e.label); b.dataset.q = e.question; b.onclick = () => { $("#q").value = e.question; grow(); ask(e.question); }; return b; }));
+$("#emi").onclick = () => { const b = [...document.querySelectorAll("#examples button")].find(b => /EMI/.test(b.textContent)); b?.click(); scrollTo({ top: 0 }); };
 const wanted = new URLSearchParams(location.search).get("q") || examples[0].question;
 $("#q").value = wanted; grow(); document.fonts.ready.then(grow);
 if (examples.some(e => e.question === wanted)) ask(wanted); else { show(examples[0]); mark(""); note("Press Look it up to ask this. Below is an example.", true); }
