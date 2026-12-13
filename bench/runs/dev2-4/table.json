@@ -1,0 +1,130 @@
+{
+ "set": "dev2",
+ "label": "dev2-4",
+ "questions": 58,
+ "methods": {
+  "graph": {
+   "accuracy": 0.8793103448275862,
+   "interval": [
+    0.7931034482758621,
+    0.9482758620689655
+   ],
+   "usd_per_1000": 2.1594793103448273,
+   "p50": 11.188,
+   "p95": 16.205000000000002,
+   "tokens_in": 7741.017241379311,
+   "abstains_when_none": [
+    0,
+    0
+   ],
+   "abstains_wrongly": [
+    0,
+    58
+   ],
+   "dates_given": [
+    29,
+    33
+   ],
+   "judge_agrees_on_dates": [
+    31,
+    33
+   ]
+  },
+  "noedges": {
+   "accuracy": 0.3448275862068966,
+   "interval": [
+    0.22413793103448276,
+    0.46551724137931033
+   ],
+   "usd_per_1000": 1.8030793103448277,
+   "p50": 9.133,
+   "p95": 14.308,
+   "tokens_in": 4683.396551724138,
+   "abstains_when_none": [
+    0,
+    0
+   ],
+   "abstains_wrongly": [
+    4,
+    58
+   ],
+   "dates_given": [
+    19,
+    33
+   ],
+   "judge_agrees_on_dates": [
+    24,
+    33
+   ],
+   "graph_minus": [
+    0.5344827586206896,
+    0.41379310344827586,
+    0.6551724137931034
+   ]
+  },
+  "dated": {
+   "accuracy": 0.603448275862069,
+   "interval": [
+    0.4827586206896552,
+    0.7241379310344828
+   ],
+   "usd_per_1000": 2.1546517241379313,
+   "p50": 10.007,
+   "p95": 16.18,
+   "tokens_in": 7403.517241379311,
+   "abstains_when_none": [
+    0,
+    0
+   ],
+   "abstains_wrongly": [
+    4,
+    58
+   ],
+   "dates_given": [
+    30,
+    33
+   ],
+   "judge_agrees_on_dates": [
+    26,
+    33
+   ],
+   "graph_minus": [
+    0.27586206896551724,
+    0.15517241379310345,
+    0.39655172413793105
+   ]
+  }
+ },
+ "types": {
+  "part_changes": {
+   "questions": 12,
+   "graph": 11,
+   "noedges": 3,
+   "dated": 6
+  },
+  "by_instrument": {
+   "questions": 11,
+   "graph": 11,
+   "noedges": 2,
+   "dated": 7
+  },
+  "linked": {
+   "questions": 12,
+   "graph": 8,
+   "noedges": 5,
+   "dated": 4
+  },
+  "history": {
+   "questions": 11,
+   "graph": 9,
+   "noedges": 1,
+   "dated": 7
+  },
+  "listing": {
+   "questions": 12,
+   "graph": 12,
+   "noedges": 9,
+   "dated": 11
+  }
+ }
+}

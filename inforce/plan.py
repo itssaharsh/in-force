@@ -20,7 +20,7 @@ parts: the Parts the question names by number or by title. Empty when it only de
 provisions: the sections or schedule paragraphs the question names, as "<Act>, section 12A" or "<Act>, Schedule 3 paragraph 4", without subsections. Only those it names.
 date: the date whose law is wanted, as YYYY-MM-DD, or null if the question gives none. A version named by its date counts. A year alone means its last day.
 from_date, to_date: when the question is about a change or a period, its start and end as YYYY-MM-DD, or null where it leaves one open. Otherwise both null.
-needs: "text" when the answer is in the words of the law, "changes" when the question asks what changed, when, or by what, "versions" when it asks which versions exist or how many. Give every one that applies.
+needs: "text" when the answer is in the words of the law, "changes" when the question asks what changed, when, or by what, "versions" when it asks which versions exist, how many, or which one applied on a date. Give every one that applies.
 search: the legal subject in a few words as the Act would put it, without dates or Act names."""
 
 

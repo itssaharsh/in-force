@@ -137,7 +137,9 @@ class GraphSearch:
     def text_block(self, w: dict, only: str | None = None) -> str:
         until = f"until the version dated {w['until']}" if w.get("until") else "and is in the latest version"
         note = f"is printed from the version dated {w['from']} {until}, but was not yet in force: it applies from {w['starts']}" if w.get("starts") else f"applies from the version dated {w['from']} {until}"
-        return f"{self.corpus.name_of[w['ref']]}: {w['title']}\nThis text {note}\n{only or w['text']}"
+        same = [d for d in self.corpus.dates(self.corpus.by_ref[w["ref"]]) if w["from"] <= d and not (w.get("until") and d >= w["until"])]
+        also = f". It is the same in the versions dated {', '.join(same)}" if len(same) > 1 else ""
+        return f"{self.corpus.name_of[w['ref']]}: {w['title']}\nThis text {note}{also}\n{only or w['text']}"
 
     async def life(self, ref: str) -> dict:
         """Every wording a provision has had and the Acts that made each one, for the page to draw."""
@@ -175,6 +177,7 @@ class GraphSearch:
             lines += [f"Amended by {a['by']}" + (f", in effect from {a['date']}" if a.get("date") else "") + (f": {a['detail']}" if a.get("detail") else "") for a in notes[:8]]
             lines += [f"Before:\n{before}"] if before else []
             lines += [f"After:\n{after}"] if after else []
+            lines += [] if before or after else ["Its words did not change"]
             blocks.append((c, notes, "\n".join(lines)))
         if len(blocks) > 1:
             score = self.index.models.rerank(question, [b[:1800] for *_, b in blocks])

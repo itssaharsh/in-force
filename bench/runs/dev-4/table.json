@@ -1,0 +1,136 @@
+{
+ "set": "dev",
+ "label": "dev-4",
+ "questions": 72,
+ "methods": {
+  "graph": {
+   "accuracy": 0.9444444444444444,
+   "interval": [
+    0.8888888888888888,
+    0.9861111111111112
+   ],
+   "usd_per_1000": 1.9077625,
+   "p50": 9.018,
+   "p95": 13.806000000000001,
+   "tokens_in": 7507.513888888889,
+   "abstains_when_none": [
+    12,
+    12
+   ],
+   "abstains_wrongly": [
+    1,
+    60
+   ],
+   "dates_given": [
+    24,
+    25
+   ],
+   "judge_agrees_on_dates": [
+    22,
+    25
+   ]
+  },
+  "noedges": {
+   "accuracy": 0.875,
+   "interval": [
+    0.7916666666666666,
+    0.9444444444444444
+   ],
+   "usd_per_1000": 1.647702777777778,
+   "p50": 7.829000000000001,
+   "p95": 11.608,
+   "tokens_in": 4886.430555555556,
+   "abstains_when_none": [
+    12,
+    12
+   ],
+   "abstains_wrongly": [
+    2,
+    60
+   ],
+   "dates_given": [
+    20,
+    25
+   ],
+   "judge_agrees_on_dates": [
+    22,
+    25
+   ],
+   "graph_minus": [
+    0.06944444444444445,
+    -0.013888888888888888,
+    0.16666666666666666
+   ]
+  },
+  "dated": {
+   "accuracy": 0.9305555555555556,
+   "interval": [
+    0.8611111111111112,
+    0.9861111111111112
+   ],
+   "usd_per_1000": 2.017459722222222,
+   "p50": 7.974,
+   "p95": 13.209,
+   "tokens_in": 8395.458333333334,
+   "abstains_when_none": [
+    12,
+    12
+   ],
+   "abstains_wrongly": [
+    2,
+    60
+   ],
+   "dates_given": [
+    23,
+    25
+   ],
+   "judge_agrees_on_dates": [
+    23,
+    25
+   ],
+   "graph_minus": [
+    0.013888888888888888,
+    -0.041666666666666664,
+    0.08333333333333333
+   ]
+  }
+ },
+ "types": {
+  "current": {
+   "questions": 12,
+   "graph": 12,
+   "noedges": 11,
+   "dated": 12
+  },
+  "as_of": {
+   "questions": 12,
+   "graph": 10,
+   "noedges": 11,
+   "dated": 11
+  },
+  "when_changed": {
+   "questions": 12,
+   "graph": 11,
+   "noedges": 10,
+   "dated": 10
+  },
+  "what_changed": {
+   "questions": 12,
+   "graph": 11,
+   "noedges": 11,
+   "dated": 10
+  },
+  "versions": {
+   "questions": 12,
+   "graph": 12,
+   "noedges": 8,
+   "dated": 12
+  },
+  "unanswerable": {
+   "questions": 12,
+   "graph": 12,
+   "noedges": 12,
+   "dated": 12
+  }
+ }
+}

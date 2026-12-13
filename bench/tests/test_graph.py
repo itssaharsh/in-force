@@ -4,7 +4,7 @@ from bench.harness.corpus import Provision
 from inforce.build import connect
 from inforce.extract import to_facts
 from inforce.plan import Plan, day, named, numbered, schedules
-from inforce.query import late, steps
+from inforce.query import GraphSearch, late, steps
 from inforce.structure import Corpus, changes, facts
 
 
@@ -88,3 +88,10 @@ def test_which_changes_a_question_asks_about():
     assert ask(start="2019-12-01", end="2021-05-01") == ["2021-03-31"]       # December 2019 falls in the version before
     assert ask(date="2021-03-31") == ["2021-03-31"]                          # what changed in that version
     assert ask(date="2021-03-31", provisions=("s1",)) == dates[1:3]          # how a section came to read as it did
+
+
+def test_a_source_names_every_version_that_prints_its_text():
+    search = GraphSearch(None, Corpus(SECTIONS), None, {})
+    block = search.text_block({"ref": "Test Act 2010, section 1", "title": "Title", "text": "New words", "from": "2015-01-01", "until": None})
+    assert "applies from the version dated 2015-01-01 and is in the latest version. It is the same in the versions dated 2015-01-01, 2020-01-01" in block
+    assert "same in" not in search.text_block({"ref": "Test Act 2010, section 1", "title": "Title", "text": "Old words", "from": "2010-01-01", "until": "2015-01-01"})
