@@ -92,6 +92,6 @@ An independent review of the code arrived at about 22:35 IST on 13 December, whi
 
 **Changes to the checks, not to any method.**
 
-- `replay` now also compares each answer's tokens, cost and answering time with the recorded reply. Before, an edited cost passed.
+- `replay` now also compares each answer's tokens, cost and answering time with the recorded reply. Before, an edited cost passed. The benchmark repeats 17 of its questions word for word; where two of them were asked at the same moment, two replies were recorded, and `replay` accepts the one that the answer came from. All 547 questions are scored as they stand.
 - "Wrongly said there is no answer" no longer counts an answer that the judge marked right.
 - The scorer reports how many answers got no verdict. They count as wrong.

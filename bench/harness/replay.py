@@ -8,6 +8,7 @@ Retrieval times are as the runner wrote them: nothing else records them.
 import gzip
 import json
 import sys
+from collections import defaultdict
 
 from .index import CONTEXT
 from .llm import Client
@@ -17,8 +18,10 @@ from .run import BENCH, SETS, rows
 
 def check(which: str, label: str) -> list[str]:
     asked = {r["id"]: r["question"] for r in rows(SETS[which])}
-    replies, bad = Client(f"answer-{which}").seen, []
-    parsed = {(r["seconds"], round(r["usd"], 9)) for r in Client(f"plan-{which}").seen.values()} | {(0, 0)}
+    replies, bad = defaultdict(list), []
+    for r in rows(Client(f"answer-{which}").path):      # two, when a question the benchmark repeats was asked twice at once
+        replies[r["key"]].append(r)
+    parsed = {(r["seconds"], round(r["usd"], 9)) for r in rows(Client(f"plan-{which}").path)} | {(0, 0)}
     for method in METHODS:
         answers = {r["id"]: r for r in rows(BENCH / "runs" / label / f"{method}.jsonl")}
         if not answers:
@@ -27,11 +30,12 @@ def check(which: str, label: str) -> list[str]:
             sources = {r["id"]: r["sources"] for r in map(json.loads, f)}
         wrong = []
         for i, question in asked.items():
-            reply = replies.get(Client.key(Client.request(**prompt(question, sources.get(i, [])))))
-            if i not in answers or not reply or reply["text"] != answers[i]["answer"]:
+            a, key = answers.get(i), Client.key(Client.request(**prompt(question, sources.get(i, []))))
+            same = [r for r in replies[key] if a and r["text"] == a["answer"]]
+            if not same:
                 wrong.append(f"{method} {i}: no recorded reply to this question with these sources")
-            elif [reply[k] for k in ("in", "out", "seconds")] != [answers[i]["in"], answers[i]["out"], answers[i]["seconds"]["answer"]] \
-                    or (answers[i]["seconds"]["plan"], round(answers[i]["usd"] - reply["usd"], 9)) not in parsed:
+            elif not any([r["in"], r["out"], r["seconds"]] == [a["in"], a["out"], a["seconds"]["answer"]]
+                         and (a["seconds"]["plan"], round(a["usd"] - r["usd"], 9)) in parsed for r in same):
                 wrong.append(f"{method} {i}: tokens, cost or time are not those of the recorded reply")
             elif len("\n\n".join(sources[i])) > CONTEXT:
                 wrong.append(f"{method} {i}: more sources than the shared limit")

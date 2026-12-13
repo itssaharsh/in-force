@@ -17,7 +17,8 @@ def test_an_edited_result_is_caught(tmp_path, monkeypatch, edit, passes):
     (tmp_path / "runs" / "t").mkdir(parents=True)
     (tmp_path / "llm").mkdir()
     (tmp_path / "questions.jsonl").write_text(json.dumps({"id": "Q1", "question": "Is it?"}))
-    (tmp_path / "llm" / "answer-t.jsonl").write_text(json.dumps(reply))
+    twin = {**reply, "text": "Yes, it is [1].", "seconds": 4.0}         # the same question asked twice at once has two replies
+    (tmp_path / "llm" / "answer-t.jsonl").write_text(json.dumps(reply) + "\n" + json.dumps(twin))
     (tmp_path / "runs" / "t" / "naive.jsonl").write_text(json.dumps({**done, **edit}))
     with gzip.open(tmp_path / "runs" / "t" / "naive.sources.jsonl.gz", "wt") as f:
         f.write(json.dumps({"id": "Q1", "sources": sources}))
