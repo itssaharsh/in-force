@@ -10,6 +10,8 @@ TOKEN = $$(cat $(HOME)/hydra/secret/client-token)
 eval: data
 	$(PY) -m bench.harness.replay test
 	$(PY) -m bench.harness.score test
+	$(PY) -m bench.harness.replay second
+	$(PY) -m bench.harness.score second
 	$(PY) -m bench.report
 
 # Downloads the benchmark at a pinned revision and stops if its checksum differs.

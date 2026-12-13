@@ -1,4 +1,4 @@
-from bench.report import example, sections, write
+from bench.report import example, own, sections, write
 
 
 def row(right: float, **more) -> dict:
@@ -11,7 +11,7 @@ def test_numbers_are_replaced_and_a_second_run_changes_nothing(tmp_path):
     kinds = {"questions": 10, "naive": 4, "strong": 5, "dated": 6, "period": 7, "noedges": 3, "graph": 8, "graph_minus_strong": [0.3, 0.0, 0.6]}
     table = {"questions": 10, "types": {"Listing": kinds}, "second_judge": {"answers": 10, "agree": 9, "right": {"strong": [3, 2, 5], "graph": [4, 4, 5]}},
              "methods": {**{m: row(0.5, **gap) for m in ("naive", "strong", "dated", "noedges")}, "period": row(0.6, graph_minus=[0.15, -0.02, 0.3]), "graph": row(0.75)}}
-    parts = sections(table, {"usd": 1.44, "texts": 3749, "wordings": 3925, "minutes": 8.9})
+    parts = sections(table, {"usd": 1.44, "texts": 3749, "wordings": 3925, "minutes": 8.9, "named": 9})
     page = tmp_path / "page.md"
     page.write_text("Before <!-- cost -->old<!-- /cost --> after\n<!-- types -->\n<!-- /types -->\n")
     write(page, parts)
@@ -21,6 +21,7 @@ def test_numbers_are_replaced_and_a_second_run_changes_nothing(tmp_path):
     assert "| Listing | 10 | 40% | 50% | 60% | 70% | 30% | 80% | +30.0 (+0.0 to +60.0) |" in once
     assert parts["rival"].startswith("The best method without the graph is Strong RAG + date filter, repaired, at 60.0%.") and "+15.0 points (95% interval -2.0 to +30.0)" in parts["rival"]
     assert "passed 3 of 5 Strong RAG answers and 4 of 5 graph answers; the second passed 2 and 4." in parts["judge"]
+    assert own(table).endswith("Graph minus the better date filter (Strong RAG + date filter, repaired): +15.0 points, 95% interval -2.0 to +30.0.")
 
 
 def test_the_example_marks_the_text_that_applied():

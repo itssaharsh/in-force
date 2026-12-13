@@ -10,7 +10,8 @@ from .llm import Client
 from .methods import METHODS
 from .run import BENCH, SETS, rows
 
-GOLD = {"dev": BENCH / "dev" / "gold.jsonl", "dev2": BENCH / "dev" / "gold2.jsonl", "test": BENCH / "data" / "gold.jsonl"}
+GOLD = {"dev": BENCH / "dev" / "gold.jsonl", "dev2": BENCH / "dev" / "gold2.jsonl", "test": BENCH / "data" / "gold.jsonl",
+        "second": BENCH / "second" / "gold.jsonl"}
 JUDGE_MODEL = "claude-sonnet-5-5"
 SECOND_MODEL, SAMPLE = "claude-opus-5-5", 300      # marks a fixed random sample again, to see how far the verdicts depend on the judge
 JUDGE = """You mark answers to questions about UK legislation against a reference answer.

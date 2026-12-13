@@ -69,6 +69,7 @@ function chain(data) {
     } else {
       add("", asked(data.question, when(p)).label, "asked");
       if (on) add("falls in", `${short(row.ref)[0]}, wording from ${day(on.from)}`, "hit");
+      for (const m of on?.made_by.slice(0, 1) ?? []) add("made by", `${m.by}${m.date ? ", " + day(m.date) : ""}`);
       if (on && early(on, when(p))) add("not in force until", day(on.starts));
     }
     if (next) {
@@ -110,10 +111,10 @@ function since(p) {
 function show(data) {
   shown = data;
   const d = mode === "strong" && data.strong ? data.strong : data, box = $("#answer");
-  const text = dated(d.answer.trim().replace(/^\**(?:short )?answer:?\**:?\s*/i, "")), cut = text.match(/^(.{12,150}?[.!?:])(?=\s|$|\s*\[)\s*((?:\[\d[\d, ]*\]\s*)*)/);
+  const text = dated(d.answer.trim().replace(/^\**(?:short )?answer:?\**:?\s*/i, "")), cut = text.match(/^\**((?:Yes|No)\.)\**\s+()/) || text.match(/^(.{12,150}?[.!?:])(?=\s|$|\s*\[)\s*((?:\[\d[\d, ]*\]\s*)*)/);
   const head = cut ? cut[1] : "", rest = cut ? cut[2] + text.slice(cut[0].length) : text;
   const s = mode === "graph" && since(data.picture);
-  box.innerHTML = (head ? `<h2>${inline(head).replace(/<\/?strong>/g, "").replace(/:$/, "")}</h2>` : "") + `<div class="body">${prose(rest)}</div>`;
+  box.innerHTML = (head ? `<h2${head.length < 5 ? ' class="verdict"' : ""}>${inline(head).replace(/<\/?strong>/g, "").replace(/:$/, "")}</h2>` : "") + `<div class="body">${prose(rest)}</div>`;
   const body = $(".body", box); if (s) body.before(s);
   body.classList.add("more");
   if (body.scrollHeight < body.clientHeight + 60) body.classList.remove("more");
@@ -172,10 +173,10 @@ function read(row, w, jump = true) {
 
 /* ---------- the benchmark, drawn from the scorer's own file ---------- */
 
-const NAMES = { graph: "In Force: search plus the graph", period: "Search with a date filter, repaired", dated: "Search with a date filter", strong: "Search: keywords, vectors and a reranker", naive: "Plain vector search", noedges: "In Force with its links cut" };
-const pct = v => (100 * v).toFixed(1) + "%";
+const NAMES = { graph: "In Force: search plus the graph", period: "Search with a date filter", dated: "Search with a date filter", strong: "Search: keywords, vectors and a reranker", naive: "Plain vector search", noedges: "In Force with its links cut" };
+const pct = v => (100 * v).toFixed(1) + "%", pts = v => (100 * v).toFixed(1).replace("-", "−");
 function results(t) {
-  const m = t.methods, gap = m.strong.graph_minus, box = $("#table"), order = ["graph", "period", "dated", "strong", "naive", "noedges"].filter(k => m[k]);
+  const m = t.methods, gap = m.strong.graph_minus, filter = m.period.accuracy > m.dated.accuracy ? "period" : "dated", near = m[filter].graph_minus, box = $("#table"), order = ["graph", filter, "strong", "naive", "noedges"];
   box.append(el("p", { className: "lead" }, `Right answers on every question of VersionQA-Legal, a public test of UK Acts as they changed. Same text, same model, same length of sources for each method. The thin line is the 95% range.`));
   const bars = el("table", { className: "bars-table" }, el("thead", {}, el("tr", {}, ...["Method", "Right", "Cost of 1,000 questions", "Typical wait", "Slowest 5%"].map(h => el("th", { scope: "col" }, h)))));
   const body = el("tbody"); bars.append(body);
@@ -184,13 +185,13 @@ function results(t) {
     track.style.setProperty("--v", 100 * r.accuracy); track.style.setProperty("--a", 100 * r.interval[0]); track.style.setProperty("--b", 100 * r.interval[1]);
     body.append(el("tr", { className: k }, el("th", { scope: "row" }, NAMES[k]), el("td", {}, track), el("td", {}, "$" + r.usd_per_1000.toFixed(2), el("small", {}, " per 1,000")), el("td", {}, r.p50.toFixed(1) + " s", el("small", {}, " typical")), el("td", {}, "over " + r.p95.toFixed(1) + " s", el("small", {}, " slowest"))));
   }
-  const kinds = el("table", { className: "kinds" }, el("thead", {}, el("tr", {}, ...["Kind of question", "Questions", "In Force", "Best plain search", "Difference"].map(h => el("th", { scope: "col" }, h)))));
+  const kinds = el("table", { className: "kinds" }, el("thead", {}, el("tr", {}, ...["Kind of question", "Questions", "In Force", "Search", "Search with a date filter"].map(h => el("th", { scope: "col" }, h)))));
   const rows = el("tbody"); kinds.append(rows);
   for (const [name, r] of Object.entries(t.types).sort((a, b) => (b[1].graph - b[1].strong) / b[1].questions - (a[1].graph - a[1].strong) / a[1].questions)) {
-    const d = Math.round(100 * r.graph / r.questions) - Math.round(100 * r.strong / r.questions);
-    rows.append(el("tr", { className: d < 0 ? "loss" : "" }, el("th", { scope: "row" }, name), ...[r.questions, Math.round(100 * r.graph / r.questions) + "%", Math.round(100 * r.strong / r.questions) + "%", (d > 0 ? "+" : d < 0 ? "−" : "") + Math.abs(d) + (d < 0 ? ", search wins" : "")].map(v => el("td", {}, String(v)))));
+    const p = k => Math.round(100 * r[k] / r.questions), best = Math.max(p("graph"), p("strong"), p(filter));
+    rows.append(el("tr", {}, el("th", { scope: "row" }, name), el("td", {}, String(r.questions)), ...["graph", "strong", filter].map(k => el("td", { className: p(k) === best ? "best" : "" }, p(k) + "%"))));
   }
-  box.append(bars, el("p", { className: "lead" }, `Over the best plain search the graph gains ${(100 * gap[0]).toFixed(1)} points (95% range ${(100 * gap[1]).toFixed(1)} to ${(100 * gap[2]).toFixed(1)}).`), kinds);
+  box.append(bars, el("p", { className: "lead" }, `Over search that ignores dates, In Force gains ${pts(gap[0])} points (95% range ${pts(gap[1])} to ${pts(gap[2])}). Give that search our date filter and the two are level: a difference of ${pts(near[0])} points (range ${pts(near[1])} to ${pts(near[2])}). What the graph adds is the trail: which Act changed the wording, when, and what it said before.`), kinds);
   $("#results").hidden = false;
 }
 

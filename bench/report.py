@@ -9,8 +9,11 @@ from pathlib import Path
 
 from bench.harness.corpus import load
 from bench.harness.llm import Client
+from bench.harness.run import SETS, rows
 from inforce.extract import FORMAT, MODEL, SYSTEM
+from inforce.plan import Planner, part_titles
 from inforce.read_all import CORPUS, source_text
+from inforce.structure import Corpus
 
 ROOT = Path(__file__).parents[1]
 NAMES = {"naive": "Naive RAG", "strong": "Strong RAG", "dated": "Strong RAG + date filter", "period": "Strong RAG + date filter, repaired", "noedges": "Graph, relations removed", "graph": "**Graph**"}
@@ -18,12 +21,14 @@ NAMES = {"naive": "Naive RAG", "strong": "Strong RAG", "dated": "Strong RAG + da
 
 def build() -> dict:
     """What it cost to read the library into the graph, from the recorded reply to each text it holds."""
-    seen = Client("extract").seen
-    texts = dict.fromkeys(source_text(p) for p in load(CORPUS))
+    seen, provisions = Client("extract").seen, load(CORPUS)
+    texts = dict.fromkeys(source_text(p) for p in provisions)
     used = [seen[Client.key(Client.request(model=MODEL, system=SYSTEM, user=t, schema=FORMAT, effort="low", max_tokens=32000))] for t in texts]
     log = (ROOT / "bench" / "runs" / "build.txt").read_text()
     wordings, seconds = re.findall(r"(\d+) of \1 wordings in (\d+) s", log)[-1]
-    return {"texts": len(texts), "usd": sum(r["usd"] for r in used), "wordings": int(wordings), "minutes": int(seconds) / 60}
+    planner = Planner(Client("plan-test"), part_titles(CORPUS), Corpus(provisions).by_ref)
+    named = sum(bool(planner.plan(q["question"])[0].parts) for q in rows(SETS["test"]))
+    return {"texts": len(texts), "usd": sum(r["usd"] for r in used), "wordings": int(wordings), "minutes": int(seconds) / 60, "named": named}
 
 
 def pct(x: float, sign: str = "") -> str:
@@ -33,7 +38,10 @@ def pct(x: float, sign: str = "") -> str:
 def sections(t: dict, made: dict) -> dict[str, str]:
     graph, strong = t["methods"]["graph"], t["methods"]["strong"]
     gap = strong["graph_minus"]
-    out = {"claim": f"On {t['questions']} questions from a public benchmark it answers **{pct(graph['accuracy'])}%** correctly. Strong RAG over the same text, with the same model, answers **{pct(strong['accuracy'])}%**."}
+    rival = max(("naive", "strong", "dated", "period"), key=lambda m: t["methods"][m]["accuracy"])
+    best = t["methods"][rival]
+    out = {"claim": f"On {t['questions']} questions from a public benchmark it answers **{pct(graph['accuracy'])}%** correctly. Strong RAG over the same text, with the same model, answers **{pct(strong['accuracy'])}%**."
+                    + (f" Give that search our question parser and a date filter, and it answers **{pct(best['accuracy'])}%**." if rival in ("dated", "period") else "")}
 
     lines = ["| Method | Right | 95% interval | Graph is ahead by | Cost per 1,000 questions | Median time | 95th percentile |", "|---|---|---|---|---|---|---|"]
     for m in NAMES:
@@ -49,6 +57,7 @@ def sections(t: dict, made: dict) -> dict[str, str]:
         lines.append(f"| {kind} | {r['questions']} | " + " | ".join(f"{100 * r[m] / r['questions']:.0f}%" for m in NAMES) + f" | {pct(g[0], '+')} ({pct(g[1], '+')} to {pct(g[2], '+')}) |")
     out["types"] = "\n".join(lines)
 
+    out["named"] = f"{made['named']} of {t['questions']}"
     two = t["second_judge"]
     s, g = two["right"]["strong"], two["right"]["graph"]
     out["judge"] = (f"A second judge, Claude Opus 5.5, marked {two['answers']} of the answers again, drawn at random, and gave the same verdict on {two['agree']} ({100 * two['agree'] / two['answers']:.0f}%). "
@@ -60,12 +69,21 @@ def sections(t: dict, made: dict) -> dict[str, str]:
     out["checks"] = "\n".join(lines)
 
     out["build"] = f"Reading the library into the graph took ${made['usd']:.2f} of model calls, once, for {made['texts']:,} distinct texts. Loading them into HydraDB as {made['wordings']:,} dated wordings took {made['minutes']:.0f} minutes."
-    rival = max(("naive", "strong", "dated", "period"), key=lambda m: t["methods"][m]["accuracy"])
-    r = t["methods"][rival]
-    out["rival"] = f"The best method without the graph is {NAMES[rival]}, at {pct(r['accuracy'])}%. Against it the graph's difference is {pct(r['graph_minus'][0], '+')} points (95% interval {pct(r['graph_minus'][1], '+')} to {pct(r['graph_minus'][2], '+')})."
+    out["rival"] = f"The best method without the graph is {NAMES[rival]}, at {pct(best['accuracy'])}%. Against it the graph's difference is {pct(best['graph_minus'][0], '+')} points (95% interval {pct(best['graph_minus'][1], '+')} to {pct(best['graph_minus'][2], '+')})."
     out["cost"] = f"${graph['usd_per_1000'] / 1000:.4f}"
     out["gain"] = f"{pct(gap[0])} points more than Strong RAG (95% interval {pct(gap[1])} to {pct(gap[2])})"
     return out
+
+
+def own(t: dict) -> str:
+    """The second test: our own questions, about links between texts."""
+    filters = {m: t["methods"][m] for m in ("dated", "period")}
+    best = max(filters, key=lambda m: filters[m]["accuracy"])
+    gap = filters[best]["graph_minus"]
+    lines = ["| Kind | Questions | " + " | ".join(NAMES.values()) + " |", "|---|---" + "|---" * len(NAMES) + "|"]
+    lines += [f"| {k} | {r['questions']} | " + " | ".join(f"{100 * r[m] / r['questions']:.0f}%" for m in NAMES) + " |" for k, r in t["types"].items()]
+    lines.append(f"| **All** | {t['questions']} | " + " | ".join(f"{pct(t['methods'][m]['accuracy'])}%" for m in NAMES) + " |")
+    return "\n".join([*lines, "", f"Graph minus the better date filter ({NAMES[best]}): {pct(gap[0], '+')} points, 95% interval {pct(gap[1], '+')} to {pct(gap[2], '+')}."])
 
 
 def example(e: dict) -> str:
@@ -92,6 +110,7 @@ if __name__ == "__main__":
     table = json.loads((ROOT / "bench" / "runs" / "test" / "table.json").read_text())
     parts = sections(table, build())
     parts["example"] = example(json.loads((ROOT / "web" / "data" / "examples.json").read_text(encoding="utf-8"))[0])
+    parts["own"] = own(json.loads((ROOT / "bench" / "runs" / "second" / "table.json").read_text()))
     for file in ("README.md", "docs/GTM.md"):
         write(ROOT / file, parts)
     (ROOT / "web" / "data" / "results.json").write_text(json.dumps(table, indent=1), encoding="utf-8")

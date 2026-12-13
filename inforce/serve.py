@@ -11,6 +11,7 @@ import re
 import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from pathlib import Path
 
 from starlette.applications import Starlette
@@ -22,11 +23,20 @@ from bench.harness.llm import Client, OverBudget
 from bench.harness.methods import Library, prompt
 
 from .build import connect
+from .plan import MODEL, Plan
 from .query import late
 from .read_all import CORPUS
 
 DAILY_USD, PER_HOUR, LONGEST = 1.00, 10, 400
 asked: dict[str, deque] = defaultdict(deque)
+NOTHING = re.compile(r"\W*The sources (?:do not|don't) (?:contain|include|give|state|say)\b")
+ELSEWHERE = """A search of a library of UK Acts found no answer to a question. Say where in the library the answer should be.
+
+The library:
+{library}
+
+parts: up to three Parts most likely to hold the answer.
+provisions: up to three sections or schedule paragraphs most likely to hold it, as "<Act>, section 12A" or "<Act>, Schedule 3 paragraph 4". Leave it empty if you are not sure."""
 
 
 def too_many(visitor: str, now: float) -> bool:
@@ -61,6 +71,22 @@ async def picture(library: Library, reply: str, sources: list[str], path: list[d
     return {"date": date, "change": change, "rows": [{**r, "late": late(r["wordings"], date)} for r in rows]}
 
 
+def elsewhere(library: Library, client: Client, question: str, plan: Plan) -> tuple[Plan, float] | None:
+    """Where else to look when the first search found no answer: the model may use what it knows of the Acts to pick a
+    place, and only places the library holds count. The answer still has to come from their text."""
+    places = library.planner
+    form = {"type": "object", "additionalProperties": False, "required": ["parts", "provisions"], "properties": {
+        "parts": {"type": "array", "items": {"type": "string", "enum": list(places.titles)}}, "provisions": {"type": "array", "items": {"type": "string"}}}}
+    row = client.ask(model=MODEL, system=ELSEWHERE.format(library="\n".join(f"{k}: {v}" if v else k for k, v in places.titles.items())), user=question, schema=form, effort="low", max_tokens=2000)
+    try:
+        d = json.loads(row["text"])
+    except json.JSONDecodeError:
+        return None
+    refs = tuple(r for r in dict.fromkeys(d["provisions"]) if r in places.refs)[:4]
+    parts = tuple(dict.fromkeys([*(places.refs[r] for r in refs), *d["parts"]]))[:4]
+    return (replace(plan, parts=parts, provisions=refs), row["usd"]) if parts else None
+
+
 async def answer(library: Library, client: Client, question: str, method: str = "graph") -> dict:
     start = time.perf_counter()
     library.planner.client = client
@@ -68,8 +94,15 @@ async def answer(library: Library, client: Client, question: str, method: str = 
     sources, path, _ = await library.sources(method, question, plan)
     found = time.perf_counter() - start
     reply = await asyncio.to_thread(lambda: client.ask(**prompt(question, sources)))
+    usd = reply["usd"] + (planned["usd"] if planned else 0)
+    if plan and NOTHING.match(reply["text"]) and (other := await asyncio.to_thread(elsewhere, library, client, question, plan)):
+        wider, steps, _ = await library.sources(method, question, other[0])
+        second = await asyncio.to_thread(lambda: client.ask(**prompt(question, wider)))
+        usd += other[1] + second["usd"]
+        if not NOTHING.match(second["text"]):
+            reply, sources, path = second, wider, steps
     drawn = await picture(library, reply["text"], sources, path, plan.date) if plan else None
-    return {"question": question, "answer": reply["text"], "sources": sources, "path": path, "picture": drawn, "usd": reply["usd"] + (planned["usd"] if planned else 0),
+    return {"question": question, "answer": reply["text"], "sources": sources, "path": path, "picture": drawn, "usd": usd,
             "seconds": round(time.perf_counter() - start, 2), "seconds_to_find": round(found, 2)}
 
 

@@ -2,12 +2,20 @@
 
 **Ask what a UK Act said on a date, what changed since, and which law changed it.**
 
-<!-- claim --><!-- /claim -->
+<!-- claim -->On 547 questions from a public benchmark it answers **85.4%** correctly. Strong RAG over the same text, with the same model, answers **65.4%**. Give that search our question parser and a date filter, and it answers **87.6%**.<!-- /claim -->
 
 <!-- results -->
+| Method | Right | 95% interval | Graph is ahead by | Cost per 1,000 questions | Median time | 95th percentile |
+|---|---|---|---|---|---|---|
+| Naive RAG | 58.0% | 53.7 to 62.0 | +27.4 (+22.9 to +32.2) | $1.34 | 3.0 s | 8.1 s |
+| Strong RAG | 65.4% | 61.4 to 69.3 | +19.9 (+15.5 to +24.3) | $1.33 | 5.5 s | 11.5 s |
+| Strong RAG + date filter | 87.6% | 84.8 to 90.3 | -2.2 (-5.1 to +0.9) | $1.97 | 6.7 s | 13.7 s |
+| Strong RAG + date filter, repaired | 85.7% | 82.8 to 88.7 | -0.4 (-3.5 to +2.7) | $1.93 | 6.5 s | 12.7 s |
+| Graph, relations removed | 78.2% | 74.8 to 81.7 | +7.1 (+4.0 to +10.2) | $1.57 | 6.3 s | 11.7 s |
+| **Graph** | 85.4% | 82.4 to 88.3 |  | $1.82 | 6.7 s | 13.2 s |
 <!-- /results -->
 
-<!-- rival --><!-- /rival -->
+<!-- rival -->The best method without the graph is Strong RAG + date filter, at 87.6%. Against it the graph's difference is -2.2 points (95% interval -5.1 to +0.9).<!-- /rival --> So on this benchmark the gain over Strong RAG comes from knowing which Part and which date a question is about. Walking the graph's relations adds nothing that shows in the score: its questions name the Part in <!-- named --><!-- /named --> cases, and that is all a filter needs.
 
 ```
 make eval
@@ -20,6 +28,16 @@ recomputes every number on this page from the recorded runs, with no key and no 
 ## One answer, with its path
 
 <!-- example -->
+> **On 5 April 2026, could a company with gross assets of £50 million grant EMI options under Schedule 5 to ITEPA 2003?**
+>
+> No. On 5 April 2026, a company with gross assets of £50 million could not grant EMI options that are qualifying options under Schedule 5 to ITEPA 2003.
+
+```
+Income Tax (Earnings and Pensions) Act 2003, Schedule 5 paragraph 12
+  HAS_WORDING from 2003-04-06 until 2026-04-06   <- the text that applied
+  AMENDED_BY Finance Act 2026, 2026-04-06: subsection (1)(a) and (b) inserted (£120 million limit and specified Northern Ireland company limit) for Schedule 5 paragraph 12 from 6.4.2026; subsection (2)(a) and (b) inserted (£120 million limit and specified Northern Ireland company limit for parent company group assets) for Schedule 5 paragraph 12 from 6.4.2026
+  HAS_WORDING from 2026-04-06, the latest
+```
 <!-- /example -->
 
 Every answer on the site shows this path as a timeline, with the text of each source and the words that changed.
@@ -51,16 +69,34 @@ A question about 5 April 2026 walks `HAS_WORDING` as of that day and gets the on
 Every type in the benchmark, with 95% intervals for the difference.
 
 <!-- types -->
+| Question type | Questions | Naive RAG | Strong RAG | Strong RAG + date filter | Strong RAG + date filter, repaired | Graph, relations removed | **Graph** | Graph minus Strong RAG |
+|---|---|---|---|---|---|---|---|---|
+| Content Retrieval | 93 | 82% | 85% | 87% | 78% | 81% | 77% | -7.5 (-16.1 to +1.1) |
+| Version-Specific Content Retrieval | 97 | 78% | 93% | 94% | 94% | 94% | 91% | -2.1 (-8.2 to +3.1) |
+| Version Listing & Inquiry | 95 | 40% | 43% | 99% | 99% | 76% | 100% | +56.8 (+46.3 to +66.3) |
+| Change Retrieval (i) | 85 | 64% | 79% | 86% | 86% | 60% | 88% | +9.4 (+1.2 to +17.6) |
+| Change Retrieval (e) | 91 | 12% | 20% | 82% | 79% | 85% | 80% | +60.4 (+49.5 to +70.3) |
+| Content Retrieval Complex | 86 | 72% | 73% | 76% | 77% | 72% | 74% | +1.2 (-9.3 to +11.6) |
 <!-- /types -->
+
+**Where it loses.** On plain content questions the graph trails search. None of those questions gives a date. The graph then reads only the latest version, and so does the repaired filter, which scores about the same. The methods that search every version do better, which suggests that some reference answers rest on an older text.
 
 **Checks that need no model.** Where the reference answer contains dates, code compares them directly. Where it says there is no answer, code looks for that too.
 
 <!-- checks -->
+| Method | Gave every date in the reference | Said so when the reference has no answer | Wrongly said there is no answer |
+|---|---|---|---|
+| Naive RAG | 209 of 359 | 0 of 1 | 126 of 546 |
+| Strong RAG | 265 of 359 | 0 of 1 | 81 of 546 |
+| Strong RAG + date filter | 324 of 359 | 0 of 1 | 8 of 546 |
+| Strong RAG + date filter, repaired | 321 of 359 | 0 of 1 | 14 of 546 |
+| Graph, relations removed | 276 of 359 | 0 of 1 | 36 of 546 |
+| **Graph** | 330 of 359 | 0 of 1 | 11 of 546 |
 <!-- /checks -->
 
-<!-- judge --><!-- /judge -->
+<!-- judge -->A second judge, Claude Opus 5.5, marked 300 of the answers again, drawn at random, and gave the same verdict on 290 (97%). In that sample the first judge passed 38 of 58 Strong RAG answers and 40 of 48 graph answers; the second passed 41 and 41.<!-- /judge -->
 
-<!-- build --><!-- /build -->
+<!-- build -->Reading the library into the graph took $1.44 of model calls, once, for 3,749 distinct texts. Loading them into HydraDB as 3,925 dated wordings took 9 minutes.<!-- /build -->
 
 ## The benchmark
 
@@ -75,8 +111,8 @@ Every type in the benchmark, with 95% intervals for the difference.
 
 | Part | State |
 |---|---|
-| Answers on the site | live: HydraDB on one server in Mumbai, with a limit of 10 questions an hour per visitor and $1 a day in total. The three example questions are saved answers from the same system |
-| Library | five Acts: Equality Act 2010, Income Tax (Earnings and Pensions) Act 2003, Finance Act 2003, Data Protection Act 2018, Localism Act 2011, in the versions the benchmark holds |
+| Answers on the site | live: HydraDB on one server in Mumbai, with a limit of 10 questions an hour per visitor and $1 a day in total. The three example questions are saved answers from the same system. When its first search finds no answer, the site looks once more, in places the model suggests. The benchmark was run without that second look |
+| Library | five Acts: Equality Act 2010, Income Tax (Earnings and Pensions) Act 2003, Finance Act 2003, Data Protection Act 2018, Localism Act 2011, in the 96 Parts and 355 versions the benchmark holds. Some Parts are missing, such as stamp duty land tax (Part 4 of the Finance Act 2003) |
 | Timelines and changes | computed from the Acts' text, not written by a model |
 | Amending Acts, references and definitions | read from the Acts' own notes and text by a model, once, when the graph is built |
 | Customers | none yet. [Who it is for and what they pay today](docs/GTM.md) |
