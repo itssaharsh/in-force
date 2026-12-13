@@ -117,3 +117,13 @@ Registered at 23:47 IST on 13 December, **after** the scores on the public bench
 | Sealing | questions and answers are committed before any method sees them |
 | Run | all six methods, unchanged, once. Same model, prompt, limits and judge |
 | Report | accuracy for each method and kind, with the paired interval for graph minus the better date filter |
+
+**Settled on 14 December, before the questions were sealed and before any method saw them.** A second independent review of the plan above, and the writing itself, led to these.
+
+- **The result that counts** is graph minus the better of the two date filters over all the questions, each counting the same. It is a gain only if the lower end of its 95% interval is above zero. Figures for one kind rest on 18 to 20 questions and are for information.
+- **We expect the graph to lead, and here is why.** `by_act`, `history` and `linked` are like kinds in our second development batch. The graph was improved on that batch and scored 88% there, against 67% for the repaired date filter. So this test shows whether that lead holds on questions nobody tuned on. It does not show that such questions are common, and we chose the kinds.
+- **A lead would not be due to relations alone.** The graph also gets a reworded query and the named sections from the question parser, and the date filters do not.
+- **Overlap.** The rule was applied as written, counting every different word of the new question, "the" and "of" included. It dropped 43 of the first 120 questions, 17 of them from `by_act`. New ones were written for the gaps by five more agents, one for each Act, and went through the same rule. They saw the Acts' text and the questions already kept, and nothing else. 64 were written and 18 of those dropped for the same reason.
+- **Size.** The sealed set has 118 questions: 20 of each kind, and 18 of `by_act`.
+- **Who checked.** Fresh agents checked the answers against the files, not the other author as planned. They had no part in writing them. They confirmed all but one answer, which was corrected.
+- **What the first two authors could see.** They opened no question, code or result. But their start-up context listed this repository's recent commit titles, and those name the graph, the date filter and their scores on the public benchmark. The later authors had no such list.
