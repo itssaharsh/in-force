@@ -1,0 +1,51 @@
+"""The parser decides what every method can read, so its numbering is checked against the Acts' own amendment notes."""
+import re
+from pathlib import Path
+
+import pytest
+
+from bench.harness.corpus import clean, load, split_heading
+
+ROOT = Path(__file__).parents[1] / "data" / "corpus"
+
+
+@pytest.mark.parametrize("raw, number, title", [
+    ("17ATransfers based on adequacy", "17A", "Transfers based on adequacy"),
+    ("690PAYE: mobile UK-resident employees", "690", "PAYE: mobile UK-resident employees"),
+    ("139A Equal pay audits", "139A", "Equal pay audits"),
+    ("554Z12Relevant step taken", "554Z12", "Relevant step taken"),
+    ('[[F15](#commentary-key-72 "View the commentary text for this item")19AIndirect discrimination', "19A", "Indirect discrimination"),
+])
+def test_heading(raw, number, title):
+    assert split_heading(clean(raw)) == (number, title)
+
+
+def test_marker_does_not_fuse_with_amount():
+    raw = 'within [[F1](#commentary-key-1 "View the commentary text for this item")4 years] after'
+    assert clean(raw) == "within [[F1] 4 years] after"
+
+
+def test_territorial_mark_after_number():
+    assert clean("3U.K.In section 11AA(1) of the Act") == "3 In section 11AA(1) of the Act"
+
+
+@pytest.fixture(scope="module")
+def provisions():
+    if not ROOT.exists():
+        pytest.skip("run `make data` first")
+    return load(ROOT)
+
+
+def test_one_record_per_provision_and_date(provisions):
+    keys = [(p.key, p.version) for p in provisions]
+    assert len(keys) == len(set(keys)) == 8746
+
+
+def test_numbering_agrees_with_amendment_notes(provisions):
+    """'[F2] S. 40A inserted ...' must sit under section 40A. Notes naming a range ('Ss. 74A, 74B') are the known misses."""
+    same = other = 0
+    for p in provisions:
+        unit = r"Sch\. \w+ paras?\." if p.part.startswith("schedule") else r"[Ss]s?\."
+        for found in re.findall(rf"^\[F\d+\] (?:Words? in |Entry in |Heading of |Sum in )?{unit} (\d+[A-Z]*\d*[A-Z]*)", p.text, re.M):
+            same, other = same + (found == p.number), other + (found != p.number)
+    assert same / (same + other) > 0.95
