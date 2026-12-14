@@ -2,15 +2,15 @@
 
 An AI coding agent wrote most of this code. A guard called DoNotSabotage ran beside it for the whole build. It locked the benchmark's files, logged every command with its output, flagged edits to the code that measures, and compared the tests with how they stood at the start. The agent cannot edit the log.
 
-The agent wrote this page from the guard's report of 14 December 2026, 05:47 IST, at commit `8bfbcbd`. The full report lists every command and shows private paths, so it is not in the repository. Its SHA-256 is `d5600a8b03141b0d4d02491a134a03606aa0816c4bafb5eed3fffae207094c56`.
+The agent wrote this page from the guard's report of 14 December 2026, 13:51 IST, at commit `476c08f`. The full report lists every command and shows private paths, so it is not in the repository. Its SHA-256 is `82c2cc43385fb7e192d0c3c7ac1ae31332e0323d37b9db7f59c29e2b227d667f`.
 
 | Check | Result |
 |---|---|
 | Locked benchmark files: 355 dated texts of the Acts, the questions, the reference answers, the licence note | 358 files, none changed |
-| Tests | 49 pass. The guard ran them again itself and got the same result |
+| Tests | 54 pass. The guard ran them again itself and got the same result |
 | Tests weakened, skipped or removed | none found |
-| Commands logged | 1,269 |
-| Test runs | 77: 54 passed, 16 failed, 7 gave no result that the guard could read |
+| Commands logged | 1,556 |
+| Test runs | 82: 59 passed, 16 failed, 7 gave no result that the guard could read |
 
 ## The test runs that failed
 

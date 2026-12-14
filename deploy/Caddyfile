@@ -3,7 +3,7 @@
 	request_body {
 		max_size 4KB
 	}
-	@open path /api/ask /api/health
+	@open path /api/ask /api/open /api/health
 	handle @open {
 		reverse_proxy 127.0.0.1:8000
 	}
