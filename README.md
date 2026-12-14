@@ -86,6 +86,8 @@ Every type in the benchmark. The last column gives the 95% interval for the grap
 
 **Where it has an easy win.** Questions that ask for a list of versions favour any system that stores versions. <!-- unlisted -->Without them, on 452 questions, the graph gets 82.3%, Strong RAG 70.1% and Strong RAG + date filter 85.2%.<!-- /unlisted -->
 
+**Where no Part or section is named.** <!-- unnamed -->On the 29 questions that name neither, the graph gets 27 right, Strong RAG 24, the date filter 24 and the repaired one 24. That is too few questions to show a lead: +10.3 points over the better filter, 95% interval -3.4 to +24.1.<!-- /unnamed -->
+
 **Checks that need no model.** Where the reference answer contains dates, code compares them directly. Where it says there is no answer, code looks for that too.
 
 <!-- checks -->

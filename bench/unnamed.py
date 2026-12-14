@@ -1,14 +1,13 @@
 """Do the links help where a public question names neither a Part nor a section?
 
 We explain the tie with the date filter by the 518 of 547 questions that name one, "which is all a filter needs". If that
-is right, the graph should do no worse than the filters on the other 29. This checks that explanation. A reviewer asked
-for it after every score was known, so it is not a third test. The rule was committed before the count was made:
+is right, the graph should do no worse than the filters on the other 29. This checks that explanation. It is not a third
+test: a review of ours had already made the same count once the scores were known, so nothing here was set in advance.
+(The commit that added this file says otherwise. That was a mistake.) How it counts:
 
 - The questions are those in which the recorded question parser found no Part, the ones `bench.report` leaves out of its
   "518 of 547". Nobody picked them by hand.
 - The recorded answers and verdicts are used as they are. Nothing is asked again.
-- The README gets the graph's and both date filters' counts and the graph's difference from the better filter with its 95%
-  interval, whichever way it falls.
 
 `python -m bench.unnamed` prints it.
 """

@@ -10,6 +10,7 @@ from pathlib import Path
 from bench.harness.corpus import load
 from bench.harness.llm import Client
 from bench.harness.run import SETS, rows
+from bench.unnamed import count as count_unnamed
 from bench.whole import score as count_lists
 from inforce.extract import FORMAT, MODEL, SYSTEM
 from inforce.plan import Planner, part_titles
@@ -151,6 +152,10 @@ if __name__ == "__main__":
     n, checked = (json.loads((ROOT / "bench" / "dates" / f"{f}.json").read_text(encoding="utf-8")) for f in ("count", "check"))
     parts["dates"] = (f"That is so for {n['law_before_printed']} of the {n['with_a_dated_note']} changes whose note gives a date, by {n['median_days']} days at the median. The site moves {n['moved_by_the_site']} of them to the day in the note. "
                       f"Claude Opus 5.5 checked {len(checked)} of those, drawn at random: the date matched the note in {sum(c['dates_in_notes'] for c in checked)}, and {sum(c['unexplained'] for c in checked)} text held a change its notes left undated.")
+    u = count_unnamed()
+    right, gap = u["right"], [pct(x, "+") for x in u["graph_minus_best"]]
+    parts["unnamed"] = (f"On the {u['questions']} questions that name neither, the graph gets {right['graph']} right, Strong RAG {right['strong']}, the date filter {right['dated']} and the repaired one {right['period']}. "
+                        f"That is too few questions to show a lead: {gap[0]} points over the better filter, 95% interval {gap[1]} to {gap[2]}.")
     for file in ("README.md", "docs/GTM.md"):
         write(ROOT / file, parts)
     (ROOT / "web" / "data" / "results.json").write_text(json.dumps({**table, "own": ours, "lists": lists}, indent=1), encoding="utf-8")
