@@ -34,7 +34,7 @@ The methods, prompts, models and settings were frozen in commit `5f52ba2`, befor
 | `bench/report.py` | writes more of the numbers into the README, so that they are not typed by hand | no |
 | `bench/PROTOCOL.md` | the freeze, the repaired filter, corrections, the second test and how it went | no |
 | `bench/CHOICE.md` | wording | no |
-| `inforce/act.py`, `dates.py`, `serve.py`, `examples.py`, and `life` in `query.py` | the website: the walk from an Act, dates from the Acts' notes, the look through the titles | no. No measured method uses them |
+| `inforce/act.py`, `dates.py`, `serve.py`, `examples.py`, `open.py`, and `life` in `query.py` | the website: the walk from an Act, dates from the Acts' notes, the look through the titles, opening a section or an Act directly | no. No measured method uses them |
 
 ## Slips in PROTOCOL.md
 

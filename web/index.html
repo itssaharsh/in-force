@@ -25,13 +25,32 @@
   <section class="hero">
     <h1>What did the law say that day?</h1>
     <p class="sub">Ask about a UK Act on any date. Get the wording that applied, and the Act that changed it.</p>
-    <form id="ask" novalidate>
+    <div class="ways" role="group" aria-label="How to look it up">
+      <button type="button" data-way="ask" aria-pressed="true">Ask<span class="long"> a question</span></button><button type="button" data-way="section" aria-pressed="false">Open a section</button><button type="button" data-way="act" aria-pressed="false"><span class="long">What an </span><span class="roomy">An </span>Act<span class="roomy">'s</span><span class="long"> changed</span><span class="short"> changes</span></button>
+    </div>
+    <form id="ask" class="way" novalidate>
       <label class="hidden" for="q">Your question about a UK Act, with the date that matters</label>
       <textarea id="q" name="q" rows="1" maxlength="400" autocomplete="off" aria-describedby="note"></textarea>
       <button id="go">Look it up</button>
     </form>
-    <div class="try"><span>Try these</span><div id="examples" role="group" aria-label="Example questions"></div></div>
+    <form id="open" class="way" novalidate hidden>
+      <label class="field"><span>Act</span><select id="open-act"></select></label>
+      <label class="field grow"><span>Section or paragraph</span><select id="open-ref"></select></label>
+      <label class="field"><span>Date, or empty for today</span><input id="open-on" type="date" min="1990-01-01" max="2026-12-31"></label>
+      <button class="go">Open it</button>
+    </form>
+    <form id="changes" class="way" novalidate hidden>
+      <label class="field grow"><span id="act-label">Act or order that made the changes</span><input id="act-name" list="act-names" autocomplete="off" spellcheck="false"></label>
+      <datalist id="act-names"></datalist>
+      <button class="go">Show changes</button>
+    </form>
+    <p class="quiet" id="quiet" hidden>Straight from the graph. No AI, no limit.</p>
+    <div class="try"><span>Try these</span><div id="examples" class="chips" role="group" aria-label="Example questions"></div>
+      <div id="try-section" class="chips" role="group" aria-label="Example sections" hidden><button type="button" data-q="Equality Act 2010, section 124|2012-03-01">Section 124, Equality Act 2010, on 1 March 2012</button><button type="button" data-q="Income Tax (Earnings and Pensions) Act 2003, Schedule 5 paragraph 12|2026-04-05">EMI asset limit on 5 April 2026</button></div>
+      <div id="try-act" class="chips" role="group" aria-label="Example Acts" hidden><button type="button" data-q="Finance Act 2026">Finance Act 2026</button><button type="button" data-q="Data (Use and Access) Act 2025">Data (Use and Access) Act 2025</button><button type="button" data-q="Enterprise and Regulatory Reform Act 2013">Enterprise and Regulatory Reform Act 2013</button></div>
+    </div>
     <p id="note" role="status"></p>
+    <p id="said" class="hidden" role="status"></p>
   </section>
 
   <section class="sheet" aria-label="The answer and the dates behind it">
@@ -52,7 +71,7 @@
 
   <section class="sources" id="sources" hidden><h2>Sources</h2><div></div><details id="rest" hidden><summary></summary><div></div></details></section>
 
-  <section class="results" id="results" hidden><h2>Tested on 547 questions we did not write</h2><div id="table"></div></section>
+  <section class="results" id="results" hidden><h2>How often is it right?</h2><div id="table"></div></section>
 
   <section class="who" id="who">
     <div>

@@ -28,6 +28,17 @@ From public contract notices, and for Rushcliffe its reply to a freedom of infor
 | [Rushcliffe Borough Council](https://www.rushcliffe.gov.uk/about-us/about-the-council/freedom-of-information/foi-responses-contracts-and-procurement/foi-responses-contracts-and-procurement-2026/4018390/) | Practical Law and Westlaw, 5 licences | £21,846 a year, or £4,369 a licence |
 | [The National Archives](https://www.find-tender.service.gov.uk/Notice/023626-2025) | Lexis+ legislation | £12,098 |
 
+## What one practitioner told us
+
+One person's view, in our words: a law intern who is a friend of the builder. They are not the buyer described above, and one view proves nothing.
+
+- **The work.** Last week they were drafting counterarguments and affidavits for a court case. The AI models they tried kept giving different answers, so they went to books and spent about an hour searching online for the official law and what it said.
+- **The page.** Their first question was what section 1 is about, with no Act named. The test results meant little to them.
+- **Trust.** If it is right 65% of the time, they would still check the answer.
+- **Paying.** To them it is a knowledge database. People might pay, depending on how accurate it is and, they said, on who you know.
+
+What we changed the same day: every wording links to the official text of that version and can be copied with its citation, a question with no Act named asks which one, any section opens directly on a date with no AI, and the test results start in plain words.
+
 ## Our price
 
 **£40 a user a month**, £480 a year, as an addition to those libraries and not a replacement.
@@ -37,10 +48,10 @@ From public contract notices, and for Rushcliffe its reply to a freedom of infor
 
 ## What else is out there
 
-Westlaw UK, Lexis+ and vLex show older versions of an Act, and legislation.gov.uk does so free for many. It also [lists the changes an Act made](https://www.legislation.gov.uk/changes), free, with the section and the kind of change. Open-source connectors give chat tools access to legislation.gov.uk. With all of these the reader still picks the version and compares the texts. In Force takes the question with its date and returns the wording, what changed it and when, with each step shown. We also publish a test of how often it is right, including where it loses.
+Westlaw UK, Lexis+ and vLex show older versions of an Act, and legislation.gov.uk does so free for many. It also [lists the changes an Act made](https://www.legislation.gov.uk/changes), free, with the section and the kind of change. Open-source connectors give chat tools access to legislation.gov.uk. With all of these the reader still picks the version and compares the texts. In Force takes the question with its date and returns the wording, what changed it and when, with each step shown. Next to legislation.gov.uk it adds the old and new words side by side and the sections a wording refers to, and it links each wording back to that version there. We also publish a test of how often it is right, including where it loses.
 
 ## What is not proven yet
 
-- No customer has paid or tried it. The price is our proposal.
+- No customer has paid. One law intern has looked at it, and no firm has tried it. The price is our proposal.
 - It covers five Acts. Adding one means loading its dated versions: <!-- build -->Reading the library into the graph took $1.44 of model calls, once, for 3,749 distinct texts. Loading them into HydraDB as 3,925 dated wordings took 9 minutes.<!-- /build -->
 - It reads Acts only: no case law, guidance or regulations in their own right.

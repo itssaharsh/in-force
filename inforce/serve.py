@@ -3,6 +3,7 @@
 Limits: 10 new questions per visitor per hour, and a daily spend cap after which only the saved examples answer.
 """
 import asyncio
+import datetime
 import hashlib
 import hmac
 import json
@@ -23,6 +24,7 @@ from bench.harness.index import context
 from bench.harness.llm import Client, OverBudget
 from bench.harness.methods import Library, prompt
 
+from . import open as open_page
 from .act import amending, blocks, changed_by, instruments
 from .build import connect
 from .dates import by_notes, dated, stepping
@@ -64,13 +66,13 @@ def first(new: list[str], sources: list[str]) -> list[str]:
     return context([*new, *(s.split("] ", 1)[1] for s in sources)])
 
 
-async def picture(library: Library, reply: str, sources: list[str], path: list[dict], date: str | None) -> dict:
-    """The provisions the answer cites, each with every wording it has had, read from the graph."""
+async def picture(library: Library, reply: str, sources: list[str], path: list[dict], date: str | None, asked_for: tuple[str, ...] = ()) -> dict:
+    """The provisions the answer cites, else those the question was about, each with every wording it has had, read from the graph."""
     refs = {name: ref for ref, name in library.corpus.name_of.items()}
     cited = [int(n) for group in re.findall(r"\[([\d, ]+)\]", reply) for n in re.findall(r"\d+", group)]
     named = [refs.get(sources[n - 1].split("\n", 1)[0].split("] ", 1)[1].split(": ", 1)[0]) for n in cited if 0 < n <= len(sources)]
     walked = [s["from"] for s in path if s["kind"] in ("text", "change")]
-    show = [r for r in dict.fromkeys([*filter(None, named), *([] if any(named) else walked)]) if not r.endswith("opening text")][:4]
+    show = [r for r in dict.fromkeys([*filter(None, named), *([] if any(named) else asked_for or walked)]) if not r.endswith("opening text")][:4]
     printed = await asyncio.gather(*(library.graph.life(r) for r in show))
     rows = [by_notes(r) for r in printed]
     changed = max((s["date"] for s in path if s["kind"] == "change" and show and s["from"] == show[0]), default=None)
@@ -122,9 +124,9 @@ async def answer(library: Library, client: Client, question: str, method: str = 
     found = time.perf_counter() - start
     reply = await asyncio.to_thread(lambda: client.ask(**prompt(question, sources)))
     usd = sum(r["usd"] for r in (reply, planned, looked) if r)
-    drawn = await picture(library, reply["text"], sources, path, plan.date) if walks and not fan else None
+    drawn = await picture(library, reply["text"], sources, path, plan.date, plan.provisions) if walks and not fan else None
     return {"question": question, "answer": reply["text"], "sources": sources, "path": path, "picture": drawn, "usd": usd,
-            "act": fan,
+            "act": fan, "asked_for": list(plan.provisions) if plan else [],
             "seconds": round(time.perf_counter() - start, 2), "seconds_to_find": round(found, 2)}
 
 
@@ -147,6 +149,23 @@ async def ask(request: Request) -> JSONResponse:
         return JSONResponse({"error": "Today's question budget is used up. The examples still work."}, 429)
 
 
+async def look_up(request: Request) -> JSONResponse:
+    """One section through time, or everything one Act changed. No model is called, so it has no budget or hourly limit."""
+    if not hmac.compare_digest(request.headers.get("x-site-key", ""), os.environ["SITE_KEY"]):
+        return JSONResponse({"error": "Open this through the website."}, 403)
+    ref, name, date = (request.query_params.get(k) for k in ("section", "act", "on"))
+    try:
+        date = date and datetime.date.fromisoformat(date).isoformat()
+    except ValueError:
+        return JSONResponse({"error": "Give the date as year, month and day."}, 400)
+    search = request.app.state.library.graph
+    async with request.app.state.reads:
+        if ref in search.corpus.by_ref:
+            return JSONResponse(await open_page.section(search, ref, date))
+        found = await open_page.act(search, name) if name else None
+    return JSONResponse(found or {"error": "That is not held here."}, 200 if found else 404)
+
+
 async def health(request: Request) -> JSONResponse:
     return JSONResponse({"ok": True})
 
@@ -155,7 +174,8 @@ async def health(request: Request) -> JSONResponse:
 async def lifespan(app: Starlette):
     async with connect() as graph:
         app.state.library, app.state.gate = Library(CORPUS, graph, today(), naive=False), asyncio.Semaphore(2)
+        app.state.reads = asyncio.Semaphore(4)
         yield
 
 
-app = Starlette(routes=[Route("/api/ask", ask, methods=["POST"]), Route("/api/health", health)], lifespan=lifespan)
+app = Starlette(routes=[Route("/api/ask", ask, methods=["POST"]), Route("/api/open", look_up), Route("/api/health", health)], lifespan=lifespan)
