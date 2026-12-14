@@ -8,6 +8,8 @@ Asked for everything one Act changed, <!-- lists -->search finds 57% of the chan
 
 ## What you can do with it
 
+**Watch it:** the [43-second launch video](https://x.com/Saharshbugging/status/2132461893134823567) or the [4-minute walkthrough](https://youtu.be/ReKSSRKHPsc).
+
 **Try it** at https://in-force.vercel.app. Three ways in:
 
 - **Ask a question** with its date. A model answers from what the graph finds and shows the path: the wordings and the Act that changed them.
