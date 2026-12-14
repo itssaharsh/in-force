@@ -326,8 +326,9 @@ function busy(steps) {
   const start = Date.now(); note(steps[0], true);
   if (steps.length > 1) timer = setInterval(() => note(steps[Math.min(steps.length - 1, Math.floor((Date.now() - start) / 2200))], true), 300);
 }
-async function ask(question) {
-  const saved = examples.find(e => e.question === question), current = fresh();
+/* Only an example button or an example's address shows a saved answer. A question sent with the form always goes to the graph. */
+async function ask(question, example = false) {
+  const saved = example && examples.find(e => e.question === question), current = fresh();
   mode = "graph"; mark(question);
   if (saved) { note(""); history.replaceState(null, "", "?q=" + encodeURIComponent(question)); return show(saved); }
   if (question.length < 8) { note("Type a question first, with the Act and the date that matters."); return $("#q").focus(); }
@@ -474,10 +475,10 @@ addEventListener("hashchange", () => { const d = document.getElementById(locatio
 
 fetch("/data/results.json").then(r => r.ok && r.json()).then(t => t && results(t)).catch(() => {});
 examples = await (await fetch("/data/examples.json")).json();
-$("#examples").append(...examples.map(e => { const b = el("button", { type: "button" }, e.label); b.dataset.q = e.question; b.onclick = () => { choose("ask"); $("#q").value = e.question; grow(); ask(e.question); }; return b; }));
+$("#examples").append(...examples.map(e => { const b = el("button", { type: "button" }, e.label); b.dataset.q = e.question; b.onclick = () => { choose("ask"); $("#q").value = e.question; grow(); ask(e.question, true); }; return b; }));
 $("#emi").onclick = () => { const b = [...document.querySelectorAll("#examples button")].find(b => /EMI/.test(b.textContent)); b?.click(); scrollTo({ top: 0 }); };
 const params = new URLSearchParams(location.search), wanted = params.get("q") || examples[0].question;
 $("#q").value = wanted; grow(); document.fonts.ready.then(grow);
 if (params.get("section")) { draw(null); openSection(params.get("section"), params.get("on") || ""); }
 else if (params.get("act")) { draw(null); choose("act"); $("#act-name").value = params.get("act"); openAct(params.get("act")); }
-else if (examples.some(e => e.question === wanted)) ask(wanted); else { show(examples[0]); mark(""); note("Press Look it up to ask this. Below is an example.", true); }
+else if (examples.some(e => e.question === wanted)) ask(wanted, true); else { show(examples[0]); mark(""); note("Press Look it up to ask this. Below is an example.", true); }
