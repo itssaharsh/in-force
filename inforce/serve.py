@@ -37,7 +37,7 @@ LOOK = """Say where in a library of UK Acts the answer to a question is. You may
 What the library holds, Part by Part:
 {library}
 
-provisions: the sections or schedule paragraphs whose text should answer the question, the most likely first, at most three, as "<Act>, section 12A" or "<Act>, Schedule 3 paragraph 4". Leave it empty if nothing listed fits, or if the question is about a whole Part or Act."""
+provisions: the sections or schedule paragraphs whose text should answer the question, the most likely first, at most three, as "<Act>, section 12A" or "<Act>, Schedule 3 paragraph 4". Leave it empty if nothing listed fits, or if the question is about a whole Part or Act. A question may name one section and need another, or name the wrong one: give the sections that hold the answer, whether or not it names them."""
 FOUND = {"type": "object", "additionalProperties": False, "required": ["provisions"], "properties": {"provisions": {"type": "array", "items": {"type": "string"}}}}
 
 
@@ -106,8 +106,8 @@ async def answer(library: Library, client: Client, question: str, method: str = 
     (plan, planned), (titled, looked) = await asyncio.gather(
         asyncio.to_thread(library.planner.plan, question) if method != "strong" else asyncio.sleep(0, (None, None)),
         asyncio.to_thread(look, library, client, question) if walks else asyncio.sleep(0, ((), None)))
-    if titled and not plan.provisions:
-        plan = replace(plan, provisions=titled)
+    if titled:              # after the ones the question names: it may name one section and need another
+        plan = replace(plan, provisions=tuple(dict.fromkeys((*plan.provisions, *titled))))
     when = plan and (plan.date or plan.end or time.strftime("%Y-%m-%d", time.gmtime()))
     known = await instruments(library.graph.graph) if walks else {}
     act = amending(question, known, {t.split(", ")[0] for t in library.titles}) if known else None
